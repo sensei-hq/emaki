@@ -37,6 +37,7 @@ describe('openSite', () => {
 		const s = await openSite(site(), 'http://site.test/')
 		expect(s.base).toBe('http://site.test')
 		expect(s.show('demo', 'portrait', 'es')).toBe('http://site.test/show/demo?capture=1&o=portrait&locale=es')
+		expect(s.show('demo', 'portrait', 'es', 'dark')).toBe('http://site.test/show/demo?capture=1&o=portrait&locale=es&mode=dark')
 		s.close()
 		vi.stubGlobal('fetch', async () => { throw new Error('connect ECONNREFUSED') })
 		await expect(openSite(site(), 'http://down.test')).rejects.toThrow(new MotionError(
@@ -107,4 +108,18 @@ describe('openSite', () => {
 		}
 		expect(await run).toEqual(new MotionError(`the dev server did not start (npm run dev -- --port ${port} --strictPort)`))
 	}, 30000)
+})
+
+describe('the capture look', () => {
+	it('puts --mode where a custom showPath names {mode}, and adds nothing without one', async () => {
+		vi.stubGlobal('fetch', async () => new Response('ok'))
+		const s = await openSite(site({ showPath: '/show.html?film={slug}&o={layout}&locale={locale}&look={mode}' }), 'http://site.test/')
+		expect(s.show('demo', 'landscape', 'en', 'dark')).toBe('http://site.test/show.html?film=demo&o=landscape&locale=en&look=dark')
+		expect(s.show('demo', 'landscape', 'en')).toBe('http://site.test/show.html?film=demo&o=landscape&locale=en&look=')
+		const plain = await openSite(site(), 'http://site.test/')
+		expect(plain.show('demo', 'landscape', 'en', 'light')).toBe('http://site.test/show/demo?capture=1&o=landscape&locale=en&mode=light')
+		const bare = await openSite(site({ showPath: '/show/{slug}/{layout}/{locale}' }), 'http://site.test/')
+		expect(bare.show('demo', 'portrait', 'en', 'dark')).toBe('http://site.test/show/demo/portrait/en?mode=dark')
+		s.close(); plain.close(); bare.close()
+	})
 })

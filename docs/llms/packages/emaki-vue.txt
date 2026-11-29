@@ -27,7 +27,7 @@ from.
 
 `MotionShow` props: `film`, `locale`, `layout`, `mode`, `poster` (cover frame first; `title`, `length` on it), `cover` (an
 image URL shown with the play button; the show is created on the first click, sound on), `playerHref` (pop-out link;
-`fullscreenHref` is an alias), `controls`, `slide`, `loop`, `description` (the voiceover script under a Description
+`fullscreenHref` is an alias), `controls`, `voiceToggle` (true; false hides the voice button, leaving mute as the single sound control), `slide`, `loop`, `description` (the voiceover script under a Description
 button), `icons` (glyph overrides), `renderTick` (custom tick HTML), controlled `sound`/`cc`/`voice`;
 `@ready(show)`, `@update:sound`, `@update:cc`, `@update:voice`. The standard icon toolbar
 (prev/play/next, ticks, count, CC, mute, voice, full screen; keys Space/arrows/M/V/C/F).

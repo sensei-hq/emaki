@@ -51,6 +51,7 @@ emaki render <slug> --o portrait --from 12 --to 20 --out preview.mp4   # one str
 emaki render <slug> --audio-only     # lay a changed score on the existing render; no frames captured
 emaki render <slug> --cover-only     # refresh just the covers
 emaki render <slug> --music export   # the audio of production/<slug>/<locale>/<slug>.mp4 (or --music none)
+emaki render <slug> --mode dark      # the film's dark look (e.g. for posting); the site's cover keeps the light one
 emaki build  <slug> --check          # each scene's take, freeze and start; builds nothing
 ```
 

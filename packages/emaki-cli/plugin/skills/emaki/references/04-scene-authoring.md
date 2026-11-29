@@ -20,7 +20,9 @@ every frame. Read the starter's `scene-*.json` before writing a new one.
   the right; no card behind it, no URL. Its final frame is the cover (thumbnail, og:image, poster).
 - **Colour comes from the look's tokens** (`var(--main)`, `var(--accent)`, `var(--tile)`, `var(--hair)`, …), never a
   literal hex: the film's dark look redefines the tokens under `#stage[data-mode="dark"]`, and a literal stays put. Soft
-  shadows (`rgba(0,0,0,.07)`) are the exception; they read on both.
+  shadows (`rgba(0,0,0,.07)`) are the exception; they read on both. That includes borders and outlines in the look's
+  own CSS: a card or tag hairline written as `#DCD7CD` draws a bright outline on the dark look; give it a token
+  (`border: 2px solid var(--hair)`, or a look token the dark block redefines). Check with `emaki sheet <slug> --mode dark`.
 
 ## The file
 

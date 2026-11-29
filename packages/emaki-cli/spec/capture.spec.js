@@ -78,6 +78,16 @@ const ran = () => (existsSync(calls) ? readFileSync(calls, 'utf-8').trim().split
 const site = { url: 'http://site.test/' }
 
 describe('render', () => {
+	it('--mode dark captures the dark look and leaves the site cover alone', async () => {
+		const d = project()
+		put(d, 'emaki.config.json', { coversDir: 'static/covers' })
+		const log = logger()
+		await render(load(d), 'demo', { locale: 'en', ...site, o: 'landscape', fps: 1, look: 'dark', log })
+		expect(browser.pages[0].url).toBe('http://site.test/show/demo?capture=1&o=landscape&locale=en&mode=dark')
+		expect(log.lines.some((l) => l.includes('dark'))).toBe(true)
+		expect(existsSync(join(d, 'static/covers/demo.jpg'))).toBe(false)
+	})
+
 	it('captures both layouts with the synthesised score, saves the covers and the site cover, and logs each step', async () => {
 		const d = project()
 		put(d, 'emaki.config.json', { coversDir: 'static/covers' })
@@ -246,6 +256,16 @@ describe('render', () => {
 describe('sheet', () => {
 	beforeEach(() => {
 		show.meta = { duration: 30, cover: 1, scenes: [{ id: 'hook', start: 0, dur: 12 }, { id: 'close', start: 12, dur: 18 }] }
+	})
+
+	it('--mode dark shoots the dark look into its own sheet', async () => {
+		const d = project()
+		const dst = await sheet(load(d), 'demo', { locale: 'en', ...site, look: 'dark', log: logger() })
+		expect(dst).toBe(join(d, 'production/demo/en/sheets/demo-en-sheet-dark.jpg'))
+		expect(browser.pages.slice(0, 2).map((pg) => pg.url)).toEqual([
+			'http://site.test/show/demo?capture=1&o=landscape&locale=en&mode=dark',
+			'http://site.test/show/demo?capture=1&o=portrait&locale=en&mode=dark'
+		])
 	})
 
 	it('shoots each scene\'s last moment in both layouts and lays them side by side', async () => {

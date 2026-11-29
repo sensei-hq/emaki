@@ -3,6 +3,13 @@
 import { MotionError, parseOpts } from '../util.js'
 import { act, loc, P } from './run.js'
 
+/** --mode: the capture look, dark or light (unset: the capture page's default, light). */
+function lookOf(o) {
+	if (o.mode == null) return undefined
+	if (o.mode !== 'dark' && o.mode !== 'light') throw new MotionError('--mode: dark or light')
+	return o.mode
+}
+
 /** A tts-check row's provider: its label, and whether it is ready here. */
 const providerState = (x) => `${x.provider} (${x.label}) ${x.ready ? 'ready' : `not ready: ${x.note}`}`
 
@@ -19,10 +26,12 @@ export function productionCommands(prog) {
 		.option('--locale', 'Locale (default: the site default)')
 		.option('--url', 'A running site (default: start the dev server)')
 		.option('--at', 'scene:t,scene:t instead of each scene\'s final picture')
+		.option('--mode', 'dark | light: the film\'s look (default: the capture page\'s, light); a dark sheet is saved as <slug>-<locale>-sheet-dark.jpg')
 		.action(act(async (slug, o) => {
 			const { sheet } = await import('../capture.js')
 			const p = P()
-			await sheet(p, slug, { locale: loc(o, p), url: o.url, at: o.at })
+			const look = lookOf(o)
+			await sheet(p, slug, { locale: loc(o, p), url: o.url, at: o.at, look })
 		}))
 
 	prog.command('tts-check')
@@ -105,12 +114,14 @@ export function productionCommands(prog) {
 		.option('--music', 'synth (the film\'s score) | export (audio of production/<slug>/<locale>/<slug>.mp4) | none', 'synth')
 		.option('--audio-only', 'Lay the music on the existing render; capture no frames', false)
 		.option('--cover-only', 'Just save the cover frames', false)
+		.option('--mode', 'dark | light: the film\'s look (default: the capture page\'s, light); a --mode render leaves the site cover alone')
 		.action(act(async (slug, o) => {
+			const look = lookOf(o)
 			const { render } = await import('../capture.js')
 			const p = P()
 			await render(p, slug, {
 				locale: loc(o, p), url: o.url, o: o.o, fps: Number(o.fps), from: Number(o.from), to: o.to == null ? undefined : Number(o.to),
-				out: o.out, music: o.music, audioOnly: o['audio-only'], coverOnly: o['cover-only']
+				out: o.out, music: o.music, audioOnly: o['audio-only'], coverOnly: o['cover-only'], look
 			})
 		}))
 

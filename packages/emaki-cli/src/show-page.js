@@ -55,20 +55,22 @@ export async function openSite(p, url) {
 		try { process.kill(-proc.pid) } catch { proc.kill() }
 	}
 	const showPath = p.cfg.showPath ?? '/show/{slug}?capture=1&o={layout}&locale={locale}'
+	// The look (--mode dark|light): where showPath names {mode}, else appended as &mode=; the page's default without one.
+	const look = (path, mode) => path.includes('{mode}') ? path.replaceAll('{mode}', mode ?? '') : mode ? `${path}${path.includes('?') ? '&' : '?'}mode=${mode}` : path
 	return {
 		base,
-		show: (slug, layout, locale) => base + showPath.replaceAll('{slug}', slug).replaceAll('{layout}', layout).replaceAll('{locale}', locale),
+		show: (slug, layout, locale, mode) => base + look(showPath.replaceAll('{slug}', slug).replaceAll('{layout}', layout).replaceAll('{locale}', locale), mode),
 		close: stop
 	}
 }
 
-/** A page on the capture route at the layout's size, once the show is ready; its meta and the errors it reports. */
-export async function openShow(browser, site, slug, layout, locale) {
+/** A page on the capture route at the layout's size (and look, dark|light), once the show is ready; its meta and the errors it reports. */
+export async function openShow(browser, site, slug, layout, locale, mode) {
 	const [width, height] = SIZES[layout]
 	const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
 	const errors = []
 	page.on('pageerror', (e) => errors.push(String(e)))
-	await page.goto(site.show(slug, layout, locale))
+	await page.goto(site.show(slug, layout, locale, mode))
 	await page.waitForFunction(() => window.__show, null, { timeout: 30000 })
 	await page.evaluate(() => window.__show.ready)
 	return { page, meta: await page.evaluate(() => window.__show.meta), errors }

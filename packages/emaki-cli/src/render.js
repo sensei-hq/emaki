@@ -37,7 +37,7 @@ async function pipeFrames(job, page, call, ff, { layout, t0, end, frames }) {
 async function captureFrames(job, { page, meta, errors }, call, layout, dst) {
 	const { p, slug, fps, audio, log } = job
 	const range = frameRange(meta.duration, fps, job.from, job.to), { t0, end, frames, seconds } = range
-	log(`${slug}: ${layout} at ${fps} fps, ${t0 ? `${t0.toFixed(1)}–` : ''}${end.toFixed(1)} s, ${audio ? `music: ${job.mode}` : 'no music'}`)
+	log(`${slug}: ${layout}${job.look ? `, ${job.look}` : ''} at ${fps} fps, ${t0 ? `${t0.toFixed(1)}–` : ''}${end.toFixed(1)} s, ${audio ? `music: ${job.mode}` : 'no music'}`)
 	const tmp = dst.replace(/\.mp4$/i, '.part.mp4')
 	mkdirSync(dirname(dst), { recursive: true })
 	const ff = spawn('ffmpeg', encodeArgs({ fps, seconds, dst: tmp, audio, t0 }), { stdio: ['pipe', 'inherit', 'inherit'] })
@@ -78,7 +78,8 @@ async function saveCovers(job, { page, meta }, call, layout) {
 	const cover = join(job.out, `${slug}-${locale}-cover-${SUFFIX[layout]}.jpg`)
 	writeFileSync(cover, await page.screenshot({ type: 'jpeg', quality: 92 }))
 	log(`  cover: ${p.rel(cover)} (film time ${meta.cover.toFixed(1)} s)`)
-	if (layout !== 'landscape' || !p.cfg.coversDir) return
+	// The site's own cover keeps the page's default look: a --mode render (dark, for posting) leaves it alone.
+	if (layout !== 'landscape' || !p.cfg.coversDir || job.look) return
 	const siteCover = join(p.root, p.cfg.coversDir, locale === p.site.defaultLocale ? `${slug}.jpg` : `${slug}.${locale}.jpg`)
 	mkdirSync(dirname(siteCover), { recursive: true })
 	run('ffmpeg', ['-y', '-loglevel', 'error', '-i', cover, '-vf', 'scale=1600:-2', '-q:v', '3', siteCover])
@@ -87,7 +88,7 @@ async function saveCovers(job, { page, meta }, call, layout) {
 
 /** One layout: the frames (or, with --audio-only, the music) as the steps say, then the covers. Returns the video. */
 async function renderLayout(job, browser, site, layout) {
-	const show = await openShow(browser, site, job.slug, layout, job.locale)
+	const show = await openShow(browser, site, job.slug, layout, job.locale, job.look)
 	const call = (fn, arg) => evaluate(show.page, fn, arg)
 	const dst = renderOut(job.out, job.slug, job.locale, layout, { out: job.target, layouts: job.layouts })
 	if (job.steps.music && job.audio === undefined) job.audio = await scoreFor(job, call)
@@ -102,10 +103,11 @@ async function renderLayout(job, browser, site, layout) {
 /** Frame-by-frame capture to MP4 with its music, plus a cover JPEG per orientation (render.py).
  *  `from`/`to` capture a range of film time; `out` is a file (one layout) or a folder. `music`: synth (the page's
  *  score, saved as score.wav), export (the audio of production/<slug>/<locale>/<slug>.mp4) or none. `audioOnly` lays
- *  the music on the existing render without capturing frames; `coverOnly` saves just the covers. */
+ *  the music on the existing render without capturing frames; `coverOnly` saves just the covers. `look` (dark|light)
+ *  captures the film's look; a `look` render leaves the site's cover alone. */
 export async function render(p, slug, {
 	locale, url, o = 'both', fps = 30, from = 0, to = undefined, out: target = undefined, music: mode = 'synth',
-	audioOnly = false, coverOnly = false, log = console.info
+	audioOnly = false, coverOnly = false, look = undefined, log = console.info
 } = {}) {
 	p.filmDir(slug)
 	const steps = renderSteps({ audioOnly, coverOnly })
@@ -115,7 +117,7 @@ export async function render(p, slug, {
 	const music = musicFor(mode, { exportFile: p.prod(slug, locale, `${slug}.mp4`), exists: existsSync })
 	if (steps.music && music.note) log(`  ${music.note}`)
 	// What every layout shares; `audio` (the score) is read with the first layout's page and kept.
-	const job = { p, slug, locale, steps, music, mode, out, target, layouts: layouts.length, fps, from, to, log, audio: undefined }
+	const job = { p, slug, locale, steps, music, mode, look, out, target, layouts: layouts.length, fps, from, to, log, audio: undefined }
 	const site = await openSite(p, url), made = []
 	const browser = await (await chromium()).launch()
 	try {
