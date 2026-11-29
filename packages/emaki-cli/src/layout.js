@@ -7,6 +7,10 @@ import { MotionError } from './util.js'
 /** The film-folder keys: templates relative to a film's folder. */
 const IN_FILM = { strings: 'strings/{locale}.json', voice: 'voice/{locale}.json', timing: 'timing.{locale}.json', voiceWeb: 'voice/{locale}/{scene}.m4a' }
 
+/** The tokens each key may use; a template using another would resolve to a wrong path, so it is refused. */
+const ALLOWED = { site: [], logos: [], film: ['film'], storyIndex: [], story: ['slug', 'locale'], production: ['slug', 'locale'],
+	campaign: [], strings: ['locale'], voice: ['locale'], timing: ['locale'], voiceWeb: ['locale', 'scene'] }
+
 /** Tokens a template must carry, per key. */
 const NEEDS = { story: ['{slug}'], production: ['{slug}'], voiceWeb: ['{scene}'] }
 
@@ -27,7 +31,7 @@ function defaults(cfg) {
 	}
 }
 
-const fill = (t, v) => t.replace(/\{(film|slug|locale|scene)\}/g, (_, k) => v[k] ?? '')
+const fill = (t, v) => t.replace(/\{(film|slug|locale|scene)\}/g, (_, k) => v[k])
 
 /** The layout of the project at `root`, from its config. Throws a MotionError naming a template that cannot work. */
 export function layoutOf(root, cfg = {}) {
@@ -38,6 +42,10 @@ export function layoutOf(root, cfg = {}) {
 	}
 	const t = { ...base, ...own }
 	if (!t.film.endsWith('/{film}')) throw new MotionError('layout.film must end in /{film}')
+	for (const [k, ok] of Object.entries(ALLOWED)) {
+		const bad = [...t[k].matchAll(/\{(\w+)\}/g)].map((m) => m[1]).find((tok) => !ok.includes(tok))
+		if (bad) throw new MotionError(`layout.${k} cannot use {${bad}} (${ok.length ? `only ${ok.map((o) => `{${o}}`).join(' ')}` : 'no tokens'})`)
+	}
 	for (const [k, tokens] of Object.entries(NEEDS)) {
 		for (const tok of tokens) if (!t[k].includes(tok)) throw new MotionError(`layout.${k} needs ${tok}`)
 	}
