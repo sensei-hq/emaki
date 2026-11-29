@@ -91,3 +91,31 @@ describe('layoutReport', () => {
 		])
 	})
 })
+
+describe('layoutReport at both ends', () => {
+	it('an empty project: nothing there yet', async () => {
+		const { project: load } = await import('../src/config.js')
+		const { layoutReport } = await import('../src/layout.js')
+		const { tmp } = await import('./helpers.js')
+		expect(Object.fromEntries(layoutReport(load(tmp())).map((r) => [r.key, r.found]))).toEqual({
+			site: 'missing', logos: 'missing', film: '0 films', storyIndex: 'missing', story: '0 of 0 (en)',
+			production: '0 of 0 films (en)', campaign: 'missing', strings: '0 of 0 films (en)', voice: '0 of 0 films (en)',
+			timing: '0 of 0 films (en)', voiceWeb: '0 of 0 scenes (en)'
+		})
+	})
+
+	it('a full one: counts in the plural, folders found', async () => {
+		const { project: load } = await import('../src/config.js')
+		const { layoutReport } = await import('../src/layout.js')
+		const { project, put } = await import('./helpers.js')
+		const d = project()
+		put(d, 'content/logos/acme.svg', '<svg/>')
+		put(d, 'films/campaign/calendar.csv', 'date\n')
+		put(d, 'content/films/two/film.json', { title: 'Two', scenes: [{ id: 'close', dur: 3 }] })
+		put(d, 'content/films/notafilm/readme.txt', 'x')
+		put(d, 'content/stories/index.json', [{ slug: 'demo', publish_date: '2026-11-16' }, { slug: 'two', publish_date: '2026-11-17' }])
+		expect(Object.fromEntries(layoutReport(load(d)).map((r) => [r.key, r.found]))).toMatchObject({
+			logos: 'ok', campaign: 'ok', film: '2 films', storyIndex: '2 stories', story: '1 of 2 (en)', voiceWeb: '0 of 3 scenes (en)'
+		})
+	})
+})
