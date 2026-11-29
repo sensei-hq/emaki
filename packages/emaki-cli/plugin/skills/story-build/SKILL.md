@@ -29,7 +29,8 @@ done), and the plugin's `skills/emaki/references/04-scene-authoring.md`.
 7. **Voice script**: `voice/<locale>.json`, one line per scene, ≤ the scene's speakable time; `say` for hard words.
 8. **Check**: `emaki validate <slug>` must pass; `emaki sheet <slug>` and Read the
    sheet image. Fix overlaps, clipping, misaligned connectors, uneven sizes, crowded edges, missing portrait fit,
-   then re-sheet. Check a mid-animation frame for each key beat with `--at`.
+   then re-sheet. Check a mid-animation frame for each key beat with `--at`. When dark mode is in scope or videos
+   post dark, `emaki sheet <slug> --mode dark` too: nothing may stay light.
 9. **Page**: open the article page (dev server) and screenshot desktop and mobile.
 10. **Report**: the sheet, the page screenshots, one line per scene on what it shows, and anything you assumed. Update
     `project/tracker.md`.

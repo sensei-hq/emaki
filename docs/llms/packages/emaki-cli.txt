@@ -17,14 +17,14 @@ npx emaki init            # sample content, emaki.config.json, film source, /sho
 | `validate [slug]` | files, scene ids, `{{keys}}` in every locale, voice lines, story bodies |
 | `new <slug> --scenes a,b,c [--title] [--date]` | scaffold a story + film in every locale |
 | `migrate <site> [--locale en]` | move a sensei-hq.com-style site (`src/lib/motion`, `src/lib/content/articles`, `films/` takes) into `content/` and `production/`; never overwrites, then validates |
-| `sheet <slug> [--locale] [--at scene:t,…]` | contact sheet, both orientations |
+| `sheet <slug> [--locale] [--at scene:t,…] [--mode dark\|light]` | contact sheet, both orientations; `--mode dark` the film's dark look, saved as `<slug>-<locale>-sheet-dark.jpg` beside the light one |
 | `tts-check` | each locale's voice provider and whether it's ready; offline engines on this machine |
 | `set-voice --locale x --provider p [--opt k=v]` | choose the voice; keys are refused (environment only) |
 | `voices [--locale] [--provider]` | the voices a provider offers |
 | `voice <slug> [--locale] [--only 2,5] [--provider] [--opt]` | narration takes from `voice/<locale>.json` |
 | `fit <slug> [--locale] [--check]` | each narrated scene runs for its take (longer or shorter than designed, never before its content settles): `timing.<locale>.json` |
 | `voice-web <slug> [--locale]` | the site's narration: each take as `voice/<locale>/<scene>.m4a` (mono AAC, -16 LUFS) and its start in `timing.<locale>.json` |
-| `render <slug> [--locale] [--o both] [--fps 30] [--from s] [--to s] [--out file.mp4\|dir] [--music synth\|export\|none] [--audio-only] [--cover-only]` | picture + music + covers; `--from/--to` a stretch of film time, `--out` a file (one layout) or a folder, `--music export` the audio of `production/<slug>/<locale>/<slug>.mp4`, `--audio-only` lays the music on the existing render, `--cover-only` just the covers; survives the dev server reloading mid-capture |
+| `render <slug> [--locale] [--o both] [--fps 30] [--from s] [--to s] [--out file.mp4\|dir] [--music synth\|export\|none] [--audio-only] [--cover-only] [--mode dark\|light]` | picture + music + covers; `--from/--to` a stretch of film time, `--out` a file (one layout) or a folder, `--music export` the audio of `production/<slug>/<locale>/<slug>.mp4`, `--audio-only` lays the music on the existing render, `--cover-only` just the covers, `--mode` the film's look (default the capture page's, light; a `--mode` render leaves the site's cover alone); survives the dev server reloading mid-capture |
 | `build <slug> [--locale] [--captions] [--check] [--out dir]` | voice + ducked music, −14 LUFS, captions (.srt/.vtt, burned in with --captions), a chapter per scene embedded, `-web.mp4`, `chapters.txt`, `description.txt`, posters and `-thumb.jpg`; a take that outruns its scene freezes the scene's last frame until it ends (`--check` prints that table and builds nothing) |
 | `stage <slug> [--channels a,b] [--locale] [--dry-run]` | upload a finished piece's media (sha256-checked) and post text to the posting desk, one post per channel, for approval; a film's text is drafted into `content/films/<slug>/post.<locale>.json` on the first run |
 | `stage status [slug]` | report each story's script and what is produced (takes, renders, Short, carousel) to the desk's plan |

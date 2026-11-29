@@ -37,7 +37,9 @@ You write motion scenes as data for the emaki kit and verify them visually.
 4. Write `score.js` beats and the closing chord.
 5. Run `emaki validate <slug>` until clean; run `emaki sheet <slug>`; Read the image.
    Fix every overlap, clip, misalignment and crowding in both orientations; check key beats mid-animation with
-   `--at`. Repeat until the sheet is clean.
+   `--at`. Repeat until the sheet is clean. When dark mode is in scope or videos post dark, also run
+   `emaki sheet <slug> --mode dark` and fix anything that stayed light (colours come from the look's tokens, never a
+   literal; borders included).
 
 **Output:** the files written, the final sheet path, and per scene one line on what it shows. Report any rule you had to
 bend and why.

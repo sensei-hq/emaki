@@ -31,7 +31,8 @@ provider per locale (the `emaki` CLI's TTS providers). Never ask for, print or s
    Then `emaki voice-web <slug> --locale <l>` so the site's player and figures speak the same takes (commit the
    `voice/<l>/*.m4a` files and `timing.<l>.json` with the story).
 4. `emaki render <slug> --locale <l> --o both` (picture + score + covers; the 16:9 cover goes to the
-   site's covers folder).
+   site's covers folder). For videos that post in the dark look, add `--mode dark` (as recorded in
+   `project/decisions.md`); a `--mode` render leaves the site's cover alone.
 5. `emaki build <slug> --locale <l> --captions` (voice, ducked score, -14 LUFS, burned-in captions).
 6. Check the delivery list in `skills/emaki/references/05-voice-and-video.md`: extract frames at the start,
    each scene change and the end with ffmpeg and look at them; confirm durations and captions.
