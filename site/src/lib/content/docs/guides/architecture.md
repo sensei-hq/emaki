@@ -25,7 +25,14 @@ content/                     ← the source of truth (deployed with the site)
                              · voice/<locale>.json · timing[.<locale>].json
   logos/<name>.svg
 production/                  ← never deployed: takes, renders, contact sheets, finished videos, per locale
-emaki.config.json           content/production folders, dev server, capture path, voice provider per locale
+emaki.config.json           layout (where each kind of file lives), dev server, capture path, voice provider per locale
+```
+
+The tree above is the default layout. A site whose files live elsewhere names its own paths in `emaki.config.json`
+`layout` (templates with `{film}` `{slug}` `{locale}` `{scene}`; see the content model) and adopts emaki without moving
+them; `emaki layout` shows where each key points and what is there.
+
+```
 node_modules/@senseihq/
   motion           the core (framework-free TypeScript): kit (easing), renderer (JSON scenes), registry (film
                    source), mount (layouts, shadow DOM), show (player + capture contract), sound (score synth),
