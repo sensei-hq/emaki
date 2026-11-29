@@ -10,8 +10,9 @@ import { die } from './util.js'
 export { chromium, openSite }
 export { render } from './render.js'
 
-/** A contact sheet: each scene's final picture (or --at scene:t,...) in both orientations, side by side. */
-export async function sheet(p, slug, { locale, url, at, log = console.info } = {}) {
+/** A contact sheet: each scene's final picture (or --at scene:t,...) in both orientations, side by side. `look`
+ *  (dark|light) picks the film's look; a dark sheet is saved as <slug>-<locale>-sheet-dark.jpg beside the light one. */
+export async function sheet(p, slug, { locale, url, at, look, log = console.info } = {}) {
 	p.filmDir(slug)
 	const out = p.prod(slug, locale, 'sheets')
 	mkdirSync(out, { recursive: true })
@@ -19,7 +20,7 @@ export async function sheet(p, slug, { locale, url, at, log = console.info } = {
 	const browser = await (await chromium()).launch()
 	try {
 		for (const layout of ['landscape', 'portrait']) {
-			const { page, meta, errors } = await openShow(browser, site, slug, layout, locale)
+			const { page, meta, errors } = await openShow(browser, site, slug, layout, locale, look)
 			const starts = Object.fromEntries(meta.scenes.map((s) => [s.id, [s.start, s.dur]]))
 			const pts = at
 				? String(at).split(',').map((x) => { const [sid, t] = x.split(':'); return [sid, parseFloat(t)] })
@@ -46,7 +47,7 @@ export async function sheet(p, slug, { locale, url, at, log = console.info } = {
 		const page = await browser.newPage({ viewport: { width: cols * 1290, height: rows * 550 } })
 		await page.setContent(`<body style="margin:0;background:#fff;position:relative">${cells}</body>`)
 		await page.waitForFunction(() => [...document.images].every((i) => i.complete))
-		const dst = join(out, `${slug}-${locale}-sheet.jpg`)
+		const dst = join(out, `${slug}-${locale}-sheet${look === 'dark' ? '-dark' : ''}.jpg`)
 		writeFileSync(dst, await page.screenshot({ type: 'jpeg', quality: 85, fullPage: true }))
 		log(`sheet: ${p.rel(dst)}`)
 		return dst
