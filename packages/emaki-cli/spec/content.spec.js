@@ -138,3 +138,32 @@ describe('migrate with gaps in the narration', () => {
 		expect(r.wrote.some((f) => f.includes('takes'))).toBe(false)
 	})
 })
+
+// The standard multi-language format, adopted by a single-language site as it is (docs/spec/layout.md §2).
+describe('a single-language site in its own layout', () => {
+	const SITE = {
+		'emaki.config.json': { layout: { film: 'motion/films/{film}', storyIndex: 'articles/index.json', story: 'articles/{slug}.json', timing: 'timing.json' } },
+		'motion/films/f/film.json': { title: 'F', scenes: [{ id: 'hook', dur: 5 }, { id: 'close', dur: 4 }] },
+		'motion/films/f/look.css': '.ground{}',
+		'motion/films/f/voice/en.json': [{ scene: 'hook', text: 'Hi.' }, { scene: 'close', text: 'Bye.' }],
+		'articles/index.json': [{ slug: 'f', publish_date: '2026-11-16', title: 'F in the index', dek: 'Its dek, in the index.' }],
+		'articles/f.json': { sections: [{ id: 'hook', title: 'Hook', body: ['…'] }], takeaway: 'T' }
+	}
+
+	it('reads the reader text in the index as the default locale\'s, so the story validates clean', () => {
+		const p = load(bare(SITE))
+		expect(validateStory(p, SITE['articles/index.json'][0])).toEqual([])
+		expect(storyFor(p, 'f', 'en')).toMatchObject({ title: 'F in the index', dek: 'Its dek, in the index.' })
+	})
+
+	it('still asks for a title when neither the index nor the body has one, naming the file where it lives', () => {
+		const p = load(bare({ ...SITE, 'articles/f.json': { dek: 'D', sections: [{ id: 'x' }], takeaway: 'T' } }))
+		expect(validateStory(p, { slug: 'f', publish_date: '2026-11-16' })).toContain('en: title is empty')
+		expect(validateStory(p, { slug: 'g', publish_date: '2026-11-16' })).toContain('articles/g.json is missing')
+	})
+
+	it('refuses single-language templates once the site has a second locale', () => {
+		const p = load(bare({ ...SITE, 'content/site.json': { locales: ['en', 'es'], defaultLocale: 'en' } }))
+		expect(validate(p).lines).toContain('layout: story, timing have no {locale} but site.json lists 2 locales; add {locale} to each')
+	})
+})
