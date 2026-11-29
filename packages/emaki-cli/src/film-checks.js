@@ -1,7 +1,7 @@
 // The content contracts validate checks: a film's files, scenes, strings and voice lines per locale, and a story's
 // date and bodies. Each check returns its problems as lines; lines prefixed "(info)" are notes, not failures.
 import { readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { KEY } from './config.js'
 import { exists, load } from './util.js'
 
@@ -82,10 +82,11 @@ const figureNotes = (b, loc, sceneIds) => (b.sections ?? [])
 	.filter((s) => !hasFigure(s, sceneIds) && !NO_FIGURE.includes(s.id))
 	.map((s) => `(info) ${loc}: section ${s.id} has no figure (no scene of that id)`)
 
-function bodyIssues(p, slug, loc, film, sceneIds) {
-	const f = p.layout.story(slug, loc)
-	if (!exists(f)) return [loc === p.site.defaultLocale ? `stories/${loc}/${slug}.json is missing` : `(info) stories/${loc}/${slug}.json not translated yet`]
-	const b = load(f)
+function bodyIssues(p, entry, loc, film, sceneIds) {
+	const f = p.layout.story(entry.slug, loc), name = relative(dirname(dirname(p.layout.storyIndex)), f)
+	if (!exists(f)) return [loc === p.site.defaultLocale ? `${name} is missing` : `(info) ${name} not translated yet`]
+	// Reader text in the index is the default locale's (docs/spec/layout.md §2): a body in any locale wins over it.
+	const b = loc === p.site.defaultLocale ? { title: entry.title, dek: entry.dek, ...load(f) } : load(f)
 	const empty = ['title', 'dek', 'sections'].filter((k) => isEmpty(b[k])).map((k) => `${loc}: ${k} is empty`)
 	if (!film) return empty
 	return [...empty, ...(b.takeaway ? [] : [`${loc}: a film story needs a takeaway (the closing line)`]), ...figureNotes(b, loc, sceneIds)]
@@ -98,5 +99,5 @@ export function validateStory(p, entry) {
 	const film = storyFilm(p, entry)
 	const sceneIds = new Set(film ? load(join(p.films, film, 'film.json')).scenes.map((s) => s.id) : [])
 	const date = /^\d{4}-\d{2}-\d{2}$/.test(entry.publish_date ?? '') ? [] : ['publish_date must be YYYY-MM-DD']
-	return [...date, ...p.site.locales.flatMap((loc) => bodyIssues(p, entry.slug, loc, film, sceneIds))]
+	return [...date, ...p.site.locales.flatMap((loc) => bodyIssues(p, entry, loc, film, sceneIds))]
 }
