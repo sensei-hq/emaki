@@ -118,4 +118,17 @@ describe('layoutReport at both ends', () => {
 			logos: 'ok', campaign: 'ok', film: '2 films', storyIndex: '2 stories', story: '1 of 2 (en)', voiceWeb: '0 of 3 scenes (en)'
 		})
 	})
+
+	it('shortFilm: how many campaign days have a Short film of their own', async () => {
+		const { project: load } = await import('../src/config.js')
+		const { layoutReport } = await import('../src/layout.js')
+		const { DAY, project, put } = await import('./helpers.js')
+		const d = project()
+		put(d, 'emaki.config.json', { campaign: 'films/campaign', layout: { shortFilm: 'short-{slug}' } })
+		put(d, 'films/campaign/days/day-01-demo.md', DAY)
+		put(d, 'films/campaign/days/day-02-two.md', DAY)
+		put(d, 'films/campaign/days/notes.md', 'x')
+		put(d, 'content/films/short-demo/film.json', { title: 'Short', scenes: [{ id: 'close', dur: 3 }] })
+		expect(layoutReport(load(d)).find((r) => r.key === 'shortFilm')).toEqual({ key: 'shortFilm', template: 'short-{slug}', found: '1 of 2 days' })
+	})
 })
