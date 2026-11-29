@@ -51,6 +51,7 @@ emaki render <slug> --o portrait --from 12 --to 20 --out preview.mp4   # one str
 emaki render <slug> --audio-only     # lay a changed score on the existing render; no frames captured
 emaki render <slug> --cover-only     # refresh just the covers
 emaki render <slug> --music export   # the audio of production/<slug>/<locale>/<slug>.mp4 (or --music none)
+emaki render <slug> --mode dark      # the film's dark look (e.g. for posting); the site's cover keeps the light one
 emaki build  <slug> --check          # each scene's take, freeze and start; builds nothing
 ```
 
@@ -75,6 +76,14 @@ come back and repeats the frame.
   `.m4a` files with the story; rerun `voice-web` after re-recording a take (a scene whose take is gone
   loses its file). Vite apps glob them as URLs (`voice` in the source, written by `emaki init`); the fetch loader
   reads them from the published content folder.
+- **Narration from a media bucket**: a site that serves narration from object storage sets `voiceWeb` in
+  `emaki.config.json`: `{ "bucket": "<r2 bucket>", "key": "voice/{film}/take-{n}.mp3", "manifest": "<path>/voice-manifest.json",
+  "wrangler": "npx wrangler", "cwd": "<folder to run it in>", "cacheControl": "public, max-age=86400" }` (`bucket`
+  required; the rest are those defaults, `manifest` default `voice-manifest.json`). `voice-web` then encodes each take
+  as MP3 (mono, 128k), uploads it with `wrangler r2 object put --remote` under the key (`{n}` is the scene's number in
+  the film, two digits; `{film}` `{scene}` `{locale}` also work), cues each scene's `voice` start in the timing as
+  above, and lists the film in the manifest (`{film: scene count}`, dropped when none of its takes is left). Nothing is
+  written beside the film. Needs a logged-in wrangler.
 - **Captions** come from the voice text (`.vtt` for the site player, `.srt` for uploads, burned in with `build --captions`). Review them in
   every locale. On the site, the player's CC toggle captions the scene on screen, and an article figure whose scene
   has a voice line gains its own CC toggle with a polite caption overlay; without a line neither renders.
@@ -87,7 +96,9 @@ come back and repeats the frame.
   `<slug>-<locale>-thumb.jpg` (1280x720, YouTube's custom thumbnail).
 - **Chapters**: one per scene is embedded in each final MP4; `chapters.txt` is YouTube's list (from 0:00, every
   chapter ≥ 10 s, short scenes folded in), and `description.txt` is title + chapters + the story link
-  (`<site url>/<locale>/stories/<slug>`, or `storyUrl` in `emaki.config.json`, e.g. `{site}/articles/{slug}`).
+  (`<site url>/<locale>/stories/<slug>`, or `storyUrl` in `emaki.config.json`, e.g. `{url}/articles/{slug}`, or one
+  template per value of an index field for stories on more than one site; an entry's own `url` wins). `stage` uses
+  the same link.
 - **Credentials**: every provider key lives in the environment only; never in files, never committed, never printed,
   never pasted into chat. Each take run records which provider and voice made it (`takes/provider.json`).
 

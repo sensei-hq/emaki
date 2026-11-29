@@ -12,11 +12,11 @@ const count = (dir, test) => (exists(dir) ? readdirSync(dir).filter(test).length
 
 /** One piece's script and production status, in the shape the desk stores (Production in @senseihq/emaki-posting). */
 export function pieceStatus(p, slug, locale) {
-	const film = join(p.films, slug), files = filmFiles(p, slug, locale)
+	const day = dayScriptPath(p, slug, locale), name = day ? p.layout.shortFilm(slug) : slug // a day's Short may be its own film
+	const film = p.layout.film(name), files = filmFiles(p, name, locale)
 	const voice = p.layout.voice(film, locale), fj = join(film, 'film.json')
 	const takesNeeded = exists(voice) ? load(voice).length : exists(fj) ? (load(fj).scenes ?? []).length : 0
-	const base = { motion: exists(fj), takes: count(p.prod(slug, locale, 'takes'), (n) => /^take-\d+\.(wav|mp3|m4a|aiff)$/.test(n)), takesNeeded }
-	const day = dayScriptPath(p, slug, locale)
+	const base = { motion: exists(fj), takes: count(p.prod(name, locale, 'takes'), (n) => /^take-\d+\.(wav|mp3|m4a|aiff)$/.test(n)), takesNeeded }
 	if (day)
 		return { script: readFileSync(day, 'utf-8'), status: { ...base, short: Boolean(files.tall), carousel: count(join(campaignDir(p), 'carousels', slug), (n) => n.endsWith('.png')) } }
 	const script = join(film, 'script.md')

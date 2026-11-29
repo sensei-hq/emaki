@@ -63,7 +63,7 @@ describe('layoutOf', () => {
 		expect(() => layoutOf(R, { layout: { film: 'films/{slug}' } })).toThrow(new MotionError('layout.film must end in /{film}'))
 		expect(() => layoutOf(R, { layout: { story: 'articles/index.json' } })).toThrow(new MotionError('layout.story needs {slug}'))
 		expect(() => layoutOf(R, { layout: { voiceWeb: 'voice/{locale}.m4a' } })).toThrow(new MotionError('layout.voiceWeb needs {scene}'))
-		expect(() => layoutOf(R, { layout: { stories: 'x' } })).toThrow(new MotionError('layout.stories is not a layout key (site, logos, film, storyIndex, story, production, campaign, strings, voice, timing, voiceWeb)'))
+		expect(() => layoutOf(R, { layout: { stories: 'x' } })).toThrow(new MotionError('layout.stories is not a layout key (site, logos, film, storyIndex, story, production, campaign, strings, voice, timing, voiceWeb, shortFilm)'))
 		expect(() => layoutOf(R, { layout: { production: 'production/{locale}' } })).toThrow(new MotionError('layout.production needs {slug}'))
 		expect(() => layoutOf(R, { layout: { timing: 'timing.{scene}.json' } })).toThrow(new MotionError('layout.timing cannot use {scene} (only {locale})'))
 		expect(() => layoutOf(R, { layout: { site: 'content/{locale}/site.json' } })).toThrow(new MotionError('layout.site cannot use {locale} (no tokens)'))
@@ -87,7 +87,8 @@ describe('layoutReport', () => {
 			['strings', 'strings/{locale}.json', '0 of 1 films (en)'],
 			['voice', 'voice/{locale}.json', '1 of 1 films (en)'],
 			['timing', 'timing.{locale}.json', '0 of 1 films (en)'],
-			['voiceWeb', 'voice/{locale}/{scene}.m4a', '0 of 2 scenes (en)']
+			['voiceWeb', 'voice/{locale}/{scene}.m4a', '0 of 2 scenes (en)'],
+				['shortFilm', '{slug}', "the story's film"]
 		])
 	})
 })
@@ -100,7 +101,7 @@ describe('layoutReport at both ends', () => {
 		expect(Object.fromEntries(layoutReport(load(tmp())).map((r) => [r.key, r.found]))).toEqual({
 			site: 'missing', logos: 'missing', film: '0 films', storyIndex: 'missing', story: '0 of 0 (en)',
 			production: '0 of 0 films (en)', campaign: 'missing', strings: '0 of 0 films (en)', voice: '0 of 0 films (en)',
-			timing: '0 of 0 films (en)', voiceWeb: '0 of 0 scenes (en)'
+			timing: '0 of 0 films (en)', voiceWeb: '0 of 0 scenes (en)', shortFilm: "the story's film"
 		})
 	})
 
@@ -117,5 +118,18 @@ describe('layoutReport at both ends', () => {
 		expect(Object.fromEntries(layoutReport(load(d)).map((r) => [r.key, r.found]))).toMatchObject({
 			logos: 'ok', campaign: 'ok', film: '2 films', storyIndex: '2 stories', story: '1 of 2 (en)', voiceWeb: '0 of 3 scenes (en)'
 		})
+	})
+
+	it('shortFilm: how many campaign days have a Short film of their own', async () => {
+		const { project: load } = await import('../src/config.js')
+		const { layoutReport } = await import('../src/layout.js')
+		const { DAY, project, put } = await import('./helpers.js')
+		const d = project()
+		put(d, 'emaki.config.json', { campaign: 'films/campaign', layout: { shortFilm: 'short-{slug}' } })
+		put(d, 'films/campaign/days/day-01-demo.md', DAY)
+		put(d, 'films/campaign/days/day-02-two.md', DAY)
+		put(d, 'films/campaign/days/notes.md', 'x')
+		put(d, 'content/films/short-demo/film.json', { title: 'Short', scenes: [{ id: 'close', dur: 3 }] })
+		expect(layoutReport(load(d)).find((r) => r.key === 'shortFilm')).toEqual({ key: 'shortFilm', template: 'short-{slug}', found: '1 of 2 days' })
 	})
 })

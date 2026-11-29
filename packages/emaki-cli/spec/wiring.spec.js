@@ -121,7 +121,8 @@ describe('emaki manifest, validate, migrate and new', () => {
 		const lines = r.out.split('\n')
 		expect(lines[0]).toMatch(/^site\s+content\/site\.json\s+ok$/)
 		expect(lines).toContainEqual(expect.stringMatching(/^voiceWeb\s+voice\/\{locale\}\/\{scene\}\.m4a\s+0 of 2 scenes \(en\)$/))
-		expect(lines).toHaveLength(11)
+		expect(lines).toContainEqual(expect.stringMatching(/^shortFilm\s+\{slug\}\s+the story's film$/))
+		expect(lines).toHaveLength(12)
 	})
 
 	it('manifest writes the film list', async () => {

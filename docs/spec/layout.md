@@ -123,3 +123,10 @@ with a manifest. Add `voiceWeb.target`:
 1. The website moves its local production files to `production/<slug>/en/` (gitignored, a local move); emaki gets no
    per-kind layout rules.
 2. The website stays single-language for now (`timing.json`, `articles/{slug}.json`, reader text in the index).
+
+## Found in adoption (0.12.0)
+
+- The website keeps a campaign day's Short as its own film, `short-<slug>`, because several stories also have a wide
+  film of the same slug. `layout.shortFilm` (a film name with `{slug}`, default `{slug}`) names it; `stage`,
+  `campaign status`/`due`, the desk's piece status and `campaign shortfilm` read it, falling back to the story's film
+  when that Short film does not exist (as stage.py did).

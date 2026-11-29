@@ -21,6 +21,7 @@ is there.
 | `campaign` | `campaign` | none |
 | `strings`, `voice`, `timing` | `strings/{locale}.json`, `voice/{locale}.json`, `timing.{locale}.json` (inside the film folder) | `{locale}` |
 | `voiceWeb` | `voice/{locale}/{scene}.m4a` (inside the film folder) | `{scene}` (required), `{locale}` |
+| `shortFilm` | `{slug}`: a campaign day's Short is the story's own film. A film name, not a path: `short-{slug}` gives the Short its own film beside the story's wide one; `stage`, `campaign status`/`due` and the desk's status read it when it exists, else the story's film | `{slug}` (required) |
 
 A template using a token its key does not have is refused, naming the key.
 

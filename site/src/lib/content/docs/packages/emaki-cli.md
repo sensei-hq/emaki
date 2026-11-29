@@ -16,15 +16,16 @@ npx emaki init            # sample content, emaki.config.json, film source, /sho
 | `manifest` | `content/films/index.json` (for the fetch loader) |
 | `validate [slug]` | files, scene ids, `{{keys}}` in every locale, voice lines, story bodies |
 | `new <slug> --scenes a,b,c [--title] [--date]` | scaffold a story + film in every locale |
-| `migrate <site> [--locale en]` | move a sensei-hq.com-style site (`src/lib/motion`, `src/lib/content/articles`, `films/` takes) into `content/` and `production/`; never overwrites, then validates |
-| `sheet <slug> [--locale] [--at scene:t,…]` | contact sheet, both orientations |
+| `layout` | where each kind of file lives (`emaki.config.json` `layout`, default `content/` + `production/`) and what is there |
+| `migrate <site> [--locale en]` | optional now (a `layout` adopts a site where it is): move an older sensei-hq.com-style site (`src/lib/motion`, `src/lib/content/articles`, `films/` takes) into `content/` and `production/`; never overwrites, then validates |
+| `sheet <slug> [--locale] [--at scene:t,…] [--mode dark\|light]` | contact sheet, both orientations; `--mode dark` the film's dark look, saved as `<slug>-<locale>-sheet-dark.jpg` beside the light one |
 | `tts-check` | each locale's voice provider and whether it's ready; offline engines on this machine |
 | `set-voice --locale x --provider p [--opt k=v]` | choose the voice; keys are refused (environment only) |
 | `voices [--locale] [--provider]` | the voices a provider offers |
 | `voice <slug> [--locale] [--only 2,5] [--provider] [--opt]` | narration takes from `voice/<locale>.json` |
 | `fit <slug> [--locale] [--check]` | each narrated scene runs for its take (longer or shorter than designed, never before its content settles): `timing.<locale>.json` |
-| `voice-web <slug> [--locale]` | the site's narration: each take as `voice/<locale>/<scene>.m4a` (mono AAC, -16 LUFS) and its start in `timing.<locale>.json` |
-| `render <slug> [--locale] [--o both] [--fps 30] [--from s] [--to s] [--out file.mp4\|dir] [--music synth\|export\|none] [--audio-only] [--cover-only]` | picture + music + covers; `--from/--to` a stretch of film time, `--out` a file (one layout) or a folder, `--music export` the audio of `production/<slug>/<locale>/<slug>.mp4`, `--audio-only` lays the music on the existing render, `--cover-only` just the covers; survives the dev server reloading mid-capture |
+| `voice-web <slug> [--locale]` | the site's narration: each take as `voice/<locale>/<scene>.m4a` (mono AAC, -16 LUFS), or with `voiceWeb.bucket` in the config as MP3 in a media bucket plus the player's manifest, and its start in `timing.<locale>.json` |
+| `render <slug> [--locale] [--o both] [--fps 30] [--from s] [--to s] [--out file.mp4\|dir] [--music synth\|export\|none] [--audio-only] [--cover-only] [--mode dark\|light]` | picture + music + covers; `--from/--to` a stretch of film time, `--out` a file (one layout) or a folder, `--music export` the audio of `production/<slug>/<locale>/<slug>.mp4`, `--audio-only` lays the music on the existing render, `--cover-only` just the covers, `--mode` the film's look (default the capture page's, light; a `--mode` render leaves the site's cover alone); survives the dev server reloading mid-capture |
 | `build <slug> [--locale] [--captions] [--check] [--out dir]` | voice + ducked music, −14 LUFS, captions (.srt/.vtt, burned in with --captions), a chapter per scene embedded, `-web.mp4`, `chapters.txt`, `description.txt`, posters and `-thumb.jpg`; a take that outruns its scene freezes the scene's last frame until it ends (`--check` prints that table and builds nothing) |
 | `stage <slug> [--channels a,b] [--locale] [--dry-run]` | upload a finished piece's media (sha256-checked) and post text to the posting desk, one post per channel, for approval; a film's text is drafted into `content/films/<slug>/post.<locale>.json` on the first run |
 | `stage status [slug]` | report each story's script and what is produced (takes, renders, Short, carousel) to the desk's plan |
@@ -34,7 +35,7 @@ npx emaki init            # sample content, emaki.config.json, film source, /sho
 | `publish … --dry-run`, `publish youtube\|instagram --verify` | print exactly what would post and send nothing; check the keys read-only and name the account |
 | `carousel <slug…> \| --all` | a campaign day's Instagram carousel, 1080×1350 PNGs from its day script (needs Playwright) |
 | `campaign status [--from] [--days 14]` | what is due, and for each day: story, film, takes, render, Short, carousel, posts |
-| `campaign shortfilm <slug>` | a Short's film (one scene per beat, the voice lines) from its day script's voiceover table |
+| `campaign shortfilm <slug>` | a Short's film (one scene per beat, the voice lines) from its day script's voiceover table, named by `layout.shortFilm` (default the story's slug; `short-{slug}` keeps it beside the story's wide film) |
 | `campaign posted <slug> [--youtube id] [--instagram url] [--x url]` | record where a piece went: the campaign's `published.json` and the story's `social` links |
 | `campaign due [--date]`, `campaign calendar` | one day's piece as JSON (for automation); rewrite `CALENDAR.md` from `calendar.csv` |
 
@@ -47,7 +48,7 @@ and `social`) and never replaces one that is there. Published files come from `p
 (`out/<slug>-<locale>-16x9.mp4`, `-9x16.mp4`, `.srt`, `out/description.txt` if you wrote one, and the covers in
 `render/`). A campaign lives in `campaign/` (`calendar.csv`, `days/day-NN-<slug>.md`, `carousels/<slug>/`,
 `published.json`); a day script gives every channel's text for `stage`. Settings in `emaki.config.json`, all
-optional: `campaign` (the folder), `storyUrl` (a story's public link, default `{url}/{locale}/stories/{slug}`), and
+optional: `campaign` (the folder), `storyUrl` (a story's public link, default `{url}/{locale}/stories/{slug}`; `{site}` works for `{url}`; for stories on more than one site, `{ "by": "<index field>", "<value>": "<template>", "default": "<template>" }`, and an index entry's own `url` always wins), and
 `carousel` (`marks` per topic, `mark`, `footer`, `swipe`, `last`, or a `template` HTML file).
 
 Credentials come from environment variables (or CI secrets) only; nothing writes them to a file or prints them:
