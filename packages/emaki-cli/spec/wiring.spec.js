@@ -163,14 +163,23 @@ describe('emaki manifest, validate, migrate and new', () => {
 })
 
 describe('emaki production steps', () => {
+	it('sheet and render take --mode dark|light as the capture look, and refuse any other', async () => {
+		const d = project()
+		expect((await emaki(d, 'sheet', 'demo', '--mode', 'dark')).calls[0][3].look).toBe('dark')
+		expect((await emaki(d, 'render', 'demo', '--mode', 'light')).calls[0][3].look).toBe('light')
+		const bad = await emaki(d, 'render', 'demo', '--mode', 'dusk')
+		expect([bad.code, bad.calls]).toEqual([1, []])
+		expect(bad.err).toContain('--mode: dark or light')
+	})
+
 	it('sheet and render pass the locale (default: the site\'s), the url and their options', async () => {
 		const d = project()
-		expect((await emaki(d, 'sheet', 'demo', '--at', 'hook:2')).calls).toEqual([['sheet', d, 'demo', { locale: 'en', url: undefined, at: 'hook:2' }]])
+		expect((await emaki(d, 'sheet', 'demo', '--at', 'hook:2')).calls).toEqual([['sheet', d, 'demo', { locale: 'en', url: undefined, at: 'hook:2', look: undefined }]])
 		expect((await emaki(d, 'render', 'demo', '--locale', 'es', '--url', 'http://localhost:5173', '--o', 'portrait', '--fps', '24', '--from', '2', '--to', '9', '--out', 'x.mp4', '--music', 'none', '--audio-only', '--cover-only')).calls).toEqual([
-			['render', d, 'demo', { locale: 'es', url: 'http://localhost:5173', o: 'portrait', fps: 24, from: 2, to: 9, out: 'x.mp4', music: 'none', audioOnly: true, coverOnly: true }]
+			['render', d, 'demo', { locale: 'es', url: 'http://localhost:5173', o: 'portrait', fps: 24, from: 2, to: 9, out: 'x.mp4', music: 'none', audioOnly: true, coverOnly: true, look: undefined }]
 		])
 		expect((await emaki(d, 'render', 'demo')).calls).toEqual([
-			['render', d, 'demo', { locale: 'en', url: undefined, o: 'both', fps: 30, from: 0, to: undefined, out: undefined, music: 'synth', audioOnly: false, coverOnly: false }]
+			['render', d, 'demo', { locale: 'en', url: undefined, o: 'both', fps: 30, from: 0, to: undefined, out: undefined, music: 'synth', audioOnly: false, coverOnly: false, look: undefined }]
 		])
 	})
 
