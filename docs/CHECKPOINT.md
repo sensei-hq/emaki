@@ -1,20 +1,18 @@
 # Checkpoint
 
-**Slice:** capture look + docs sync (branch `feat/capture-mode`), asked by the owner 2026-11-29
+**Slice:** none open — v0.9.0 shipped (2026-11-29)
 
 **Done**
 
-- `emaki sheet|render --mode dark|light` → `?mode=` on the capture page (`{mode}` in a custom showPath). A dark
-  sheet saves as `<slug>-<locale>-sheet-dark.jpg`; a `--mode` render leaves the site cover. Red tests first.
-- Skills/agents: visual-reviewer and scene-builder check the dark sheet; quality gates B/C/D + per-scene checklist;
-  story-media/build/review use `--mode`; scene authoring names literal borders. Mirrors (guides ↔ references) match.
-- Docs: `voiceToggle` / `<motion-show voicetoggle>` / voice button dims while muted (shipped in 0.8.0, undocumented).
-- Gate: 890 tests, coverage 100%, types clean.
+- v0.9.0 tagged and published by CI with provenance: all six packages (`emaki sheet|render --mode dark|light`;
+  skills/agents check the dark look; voiceToggle documented). Release commit `20759d0`.
+- Note: release with `bun run bump` (check + bumpp over every manifest + bun.lock, commit, tag); 0.9.0 was bumped by
+  hand over the same 10 files and passed the lockfile/manifest checks.
 
-**Remaining:** PR review + merge; release (0.9.0, new CLI flag) only with the owner's OK.
+**Remaining:** owner question — move the website's video pipeline (films/tools/*.py) onto emaki-cli.
 
-**Next command:** `gh pr checks <PR> --watch`
+**Next command:** `npm view @senseihq/emaki-cli version` (registry tag lagged at release time).
 
-**Open questions:** release now or batch with the next change?
+**Open questions:** how far to restructure the website's content for `emaki` (see the website conversation).
 
 **Known broken:** nothing known.
