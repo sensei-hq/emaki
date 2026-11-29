@@ -10,10 +10,10 @@ const IN_FILM = { strings: 'strings/{locale}.json', voice: 'voice/{locale}.json'
 
 /** The tokens each key may use; a template using another would resolve to a wrong path, so it is refused. */
 const ALLOWED = { site: [], logos: [], film: ['film'], storyIndex: [], story: ['slug', 'locale'], production: ['slug', 'locale'],
-	campaign: [], strings: ['locale'], voice: ['locale'], timing: ['locale'], voiceWeb: ['locale', 'scene'] }
+	campaign: [], strings: ['locale'], voice: ['locale'], timing: ['locale'], voiceWeb: ['locale', 'scene'], shortFilm: ['slug'] }
 
 /** Tokens a template must carry, per key. */
-const NEEDS = { story: ['{slug}'], production: ['{slug}'], voiceWeb: ['{scene}'] }
+const NEEDS = { story: ['{slug}'], production: ['{slug}'], voiceWeb: ['{scene}'], shortFilm: ['{slug}'] }
 
 /** Keys whose files are per locale: a template without {locale} is a single-language file (validate checks). */
 const PER_LOCALE = ['story', 'production', 'strings', 'voice', 'timing', 'voiceWeb']
@@ -28,7 +28,9 @@ function defaults(cfg) {
 		story: `${content}/stories/{locale}/{slug}.json`,
 		production: `${cfg.production ?? 'production'}/{slug}/{locale}`,
 		campaign: cfg.campaign ?? 'campaign',
-		...IN_FILM
+		...IN_FILM,
+		/** The film a campaign day's Short is (a name, not a path): its own film beside the story's, or the same one. */
+		shortFilm: '{slug}'
 	}
 }
 
@@ -50,6 +52,7 @@ export function layoutOf(root, cfg = {}) {
 	for (const [k, tokens] of Object.entries(NEEDS)) {
 		for (const tok of tokens) if (!t[k].includes(tok)) throw new MotionError(`layout.${k} needs ${tok}`)
 	}
+	if (t.shortFilm.includes('/')) throw new MotionError('layout.shortFilm is a film name, not a path')
 	const at = (rel) => join(root, rel)
 	const inFilm = (key) => (dir, locale, scene) => join(dir, fill(t[key], { locale, scene }))
 	return {
@@ -64,6 +67,13 @@ export function layoutOf(root, cfg = {}) {
 		story: (slug, locale) => at(fill(t.story, { slug, locale })),
 		prod: (slug, locale, ...parts) => join(at(fill(t.production, { slug, locale })), ...parts),
 		campaign: at(t.campaign),
+		/** The film of a day's Short: layout.shortFilm when that film exists, else the same-slug film. */
+		shortFilm: (slug) => {
+			const own = fill(t.shortFilm, { slug })
+			return existsSync(join(at(fill(t.film, { film: own })), 'film.json')) ? own : slug
+		},
+		/** The name `campaign shortfilm` gives a day's new Short film. */
+		shortFilmName: (slug) => fill(t.shortFilm, { slug }),
 		strings: inFilm('strings'),
 		voice: inFilm('voice'),
 		timing: inFilm('timing'),
@@ -83,6 +93,8 @@ export function layoutReport(p) {
 	const stories = existsSync(L.storyIndex) ? JSON.parse(readFileSync(L.storyIndex, 'utf-8')) : []
 	const of = (n, total, what) => `${n} of ${total} ${what} (${loc})`
 	const inFilms = (key) => of(films.filter((f) => existsSync(L[key](L.film(f), loc))).length, films.length, 'films')
+	const daysDir = join(L.campaign, 'days')
+	const days = existsSync(daysDir) ? readdirSync(daysDir).filter((n) => /^day-\d+-.+\.md$/.test(n)).map((n) => n.replace(/^day-\d+-|\.md$/g, '')) : []
 	const scenes = films.flatMap((f) => JSON.parse(readFileSync(join(L.film(f), 'film.json'), 'utf-8')).scenes.map((s) => [f, s.id]))
 	const found = {
 		site: existsSync(L.site) ? 'ok' : 'missing',
@@ -95,7 +107,8 @@ export function layoutReport(p) {
 		strings: inFilms('strings'),
 		voice: inFilms('voice'),
 		timing: inFilms('timing'),
-		voiceWeb: of(scenes.filter(([f, id]) => existsSync(L.voiceWeb(L.film(f), loc, id))).length, scenes.length, 'scenes')
+		voiceWeb: of(scenes.filter(([f, id]) => existsSync(L.voiceWeb(L.film(f), loc, id))).length, scenes.length, 'scenes'),
+		shortFilm: t.shortFilm === '{slug}' ? "the story's film" : `${days.filter((s) => L.shortFilm(s) !== s).length} of ${days.length} days`
 	}
 	return Object.keys(t).map((key) => ({ key, template: t[key], found: found[key] }))
 }

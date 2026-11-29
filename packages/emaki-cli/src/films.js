@@ -33,7 +33,7 @@ export function validate(p, slug) {
 }
 
 /** Scaffolds a story + film with every locale's strings, voice script and story body. */
-export function newFilm(p, slug, { scenes, title, date } = {}) {
+export function newFilm(p, slug, { scenes, title, date, story = slug } = {}) {
 	if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) die('slug: lower-case letters, digits and dashes')
 	const d = join(p.films, slug)
 	if (exists(d)) die(`${p.rel(d)} already exists`)
@@ -63,7 +63,7 @@ export function newFilm(p, slug, { scenes, title, date } = {}) {
 	for (const loc of p.site.locales) {
 		save(p.layout.strings(d, loc), strings)
 		save(p.layout.voice(d, loc), voice)
-		const body = p.layout.story(slug, loc)
+		const body = p.layout.story(story, loc)
 		if (!exists(body)) save(body, {
 			title: film.title, dek: 'One or two sentences.',
 			sections: ids.filter((i) => !['hook', 'close'].includes(i)).map((i) => ({ id: i, eyebrow: name(i), title: 'Section title', body: ['Paragraph.'] })),
@@ -72,7 +72,7 @@ export function newFilm(p, slug, { scenes, title, date } = {}) {
 	}
 	const ip = p.layout.storyIndex
 	const index = exists(ip) ? load(ip) : []
-	if (!index.some((e) => e.slug === slug)) index.push({ slug, publish_date: date || today(), kind: 'film', tags: [], minutes: 4 })
+	if (!index.some((e) => e.slug === story)) index.push({ slug: story, publish_date: date || today(), kind: 'film', tags: [], minutes: 4 })
 	save(ip, index.sort((a, b) => a.publish_date.localeCompare(b.publish_date)))
 	manifest(p)
 	return { slug, scenes: ids.length, locales: p.site.locales.length }

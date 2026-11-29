@@ -40,9 +40,9 @@ function draftPosts(p, slug, locale, story, files) {
 /** { channel: [post text, [{ path, expect, name? }]] } for one piece. `path` null = missing; `expect` names it. */
 export function postsFor(p, slug, locale) {
 	const story = storyFor(p, slug, locale), f = filmFiles(p, slug, locale)
-	const tall = { path: f.tall, expect: f.expect.tall }, wide = { path: f.wide, expect: f.expect.wide }
 	const md = dayScript(p, slug, locale)
 	if (md) {
+		const s = filmFiles(p, p.layout.shortFilm(slug), locale), tall = { path: s.tall, expect: s.expect.tall }
 		const c = channelCopy(md), dir = join(campaignDir(p), 'carousels', slug)
 		const slides = exists(dir) ? readdirSync(dir).filter((n) => n.endsWith('.png')).sort().map((n) => ({ path: join(dir, n) })) : []
 		return {
@@ -58,6 +58,7 @@ export function postsFor(p, slug, locale) {
 		die(`wrote ${p.rel(pj)}: check the text, then run \`emaki stage ${slug}\` again`)
 	}
 	const text = load(pj), opt = (path, name) => (path ? [{ path, name }] : [])
+	const tall = { path: f.tall, expect: f.expect.tall }, wide = { path: f.wide, expect: f.expect.wide }
 	const files = {
 		youtube: [wide, ...opt(f.srt), ...opt(f.thumb, `${slug}-${locale}-thumb.jpg`)], // -thumb.jpg: the poster sets it as the thumbnail
 		instagram_reel: [tall, ...opt(f.coverTall)],

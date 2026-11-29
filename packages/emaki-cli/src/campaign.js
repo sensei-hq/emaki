@@ -40,14 +40,14 @@ export function campaignStatus(p, { from, days = 14, locale = p.site.defaultLoca
 	from ??= siteToday(p)
 	const known = stories(p), led = ledger(p)
 	return calendarRows(p, locale).filter((r) => r.date >= from).slice(0, Number(days)).map((r) => {
-		const s = r.slug, takes = s ? p.prod(s, locale, 'takes') : null, posted = (s && led[s]) || {}
+		const s = r.slug, f = s && p.layout.shortFilm(s), takes = s ? p.prod(f, locale, 'takes') : null, posted = (s && led[s]) || {}
 		return {
 			date: r.date, topic: r.topic, title: r.title, slug: s,
 			story: Boolean(s && known.has(s)), script: Boolean(r.script),
-			film: Boolean(s && exists(join(p.films, s, 'film.json'))),
+			film: Boolean(s && exists(join(p.layout.film(f), 'film.json'))),
 			takes: takes && exists(takes) ? readdirSync(takes).filter((n) => /^take-\d+\./.test(n)).length : 0,
-			render: Boolean(s && exists(p.prod(s, locale, 'render', `${s}-${locale}-${SUFFIX.portrait}.mp4`))),
-			built: Boolean(s && filmFiles(p, s, locale).tall),
+			render: Boolean(s && exists(p.prod(f, locale, 'render', `${f}-${locale}-${SUFFIX.portrait}.mp4`))),
+			built: Boolean(s && filmFiles(p, f, locale).tall),
 			carousel: s ? pngs(join(campaignDir(p), 'carousels', s)) : 0,
 			posts: { youtube: Boolean(posted.youtube), instagram: Boolean(posted.instagram), x: Boolean(posted.x) }
 		}
@@ -64,7 +64,7 @@ export function campaignDue(p, { date, locale = p.site.defaultLocale } = {}) {
 		date, topic: r.topic, title: r.title, slug: s,
 		script: r.script ? p.rel(r.script) : null,
 		story: s ? storyUrl(p, s, locale) : null,
-		short: s ? p.rel(filmFiles(p, s, locale).expect.tall) : null,
+		short: s ? p.rel(filmFiles(p, p.layout.shortFilm(s), locale).expect.tall) : null,
 		carousel: s ? p.rel(join(campaignDir(p), 'carousels', s)) : null,
 		posted: (s && ledger(p)[s]) || {}
 	}
@@ -95,7 +95,8 @@ export function campaignPosted(p, slug, links = {}, { today } = {}) {
 export function shortFilm(p, slug, { locale = p.site.defaultLocale } = {}) {
 	const f = dayScriptPath(p, slug, locale)
 	if (!f) die(`no day script for ${slug} in ${p.rel(join(campaignDir(p), 'days'))}/`)
-	if (exists(join(p.films, slug))) die(`${p.rel(join(p.films, slug))} already exists; edit its film.json and voice/${locale}.json`)
+	const name = p.layout.shortFilmName(slug), dir = p.layout.film(name)
+	if (exists(dir)) die(`${p.rel(dir)} already exists; edit its film.json and voice/${locale}.json`)
 	const md = readFileSync(f, 'utf-8'), beats = beatsOf(md)
 	if (!beats.length) die(`${p.rel(f)} has no voiceover table (| # | Voiceover | On screen |)`)
 	const seen = new Set()
@@ -106,12 +107,12 @@ export function shortFilm(p, slug, { locale = p.site.defaultLocale } = {}) {
 		return id
 	})
 	const title = md.match(/^# Day \d+ · .+? · .+?: (.+)$/m)?.[1]?.trim()
-	newFilm(p, slug, { scenes: ids.join(','), title })
-	const fp = join(p.films, slug, 'film.json'), film = load(fp)
+	newFilm(p, name, { scenes: ids.join(','), title, story: slug })
+	const fp = join(dir, 'film.json'), film = load(fp)
 	film.scenes = film.scenes.map((s, i) => ({ ...s, name: beats[i].screen.slice(0, 40), dur: 6 }))
 	save(fp, film)
-	save(p.layout.voice(p.layout.film(slug), locale), beats.map((b, i) => ({ scene: ids[i], text: b.text, say: null })))
-	return { slug, scenes: ids.length, path: p.rel(fp) }
+	save(p.layout.voice(dir, locale), beats.map((b, i) => ({ scene: ids[i], text: b.text, say: null })))
+	return { slug: name, scenes: ids.length, path: p.rel(fp) }
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
