@@ -114,6 +114,16 @@ describe('emaki init and the plugin', () => {
 })
 
 describe('emaki manifest, validate, migrate and new', () => {
+	it('layout prints each key, its template and what is there', async () => {
+		const d = project()
+		const r = await emaki(d, 'layout')
+		expect(r.code).toBe(0)
+		const lines = r.out.split('\n')
+		expect(lines[0]).toMatch(/^site\s+content\/site\.json\s+ok$/)
+		expect(lines).toContainEqual(expect.stringMatching(/^voiceWeb\s+voice\/\{locale\}\/\{scene\}\.m4a\s+0 of 2 scenes \(en\)$/))
+		expect(lines).toHaveLength(11)
+	})
+
 	it('manifest writes the film list', async () => {
 		const d = project()
 		expect((await emaki(d, 'manifest')).out).toBe('1 films → content/films/index.json')

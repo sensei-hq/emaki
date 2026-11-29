@@ -110,7 +110,7 @@ export function shortFilm(p, slug, { locale = p.site.defaultLocale } = {}) {
 	const fp = join(p.films, slug, 'film.json'), film = load(fp)
 	film.scenes = film.scenes.map((s, i) => ({ ...s, name: beats[i].screen.slice(0, 40), dur: 6 }))
 	save(fp, film)
-	save(join(p.films, slug, 'voice', `${locale}.json`), beats.map((b, i) => ({ scene: ids[i], text: b.text, say: null })))
+	save(p.layout.voice(p.layout.film(slug), locale), beats.map((b, i) => ({ scene: ids[i], text: b.text, say: null })))
 	return { slug, scenes: ids.length, path: p.rel(fp) }
 }
 

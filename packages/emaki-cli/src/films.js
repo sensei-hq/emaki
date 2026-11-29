@@ -22,9 +22,11 @@ export function manifest(p) {
 
 /** All problems (lines prefixed "(info)" are notes, not failures). */
 export function validate(p, slug) {
-	const ip = join(p.content, 'stories', 'index.json')
+	const ip = p.layout.storyIndex
 	const index = exists(ip) ? load(ip) : []
 	const out = []
+	const one = p.layout.localeless
+	if (one.length && p.site.locales.length > 1) out.push(`layout: ${one.join(', ')} have no {locale} but site.json lists ${p.site.locales.length} locales; add {locale} to each`)
 	for (const s of slug ? [slug] : filmSlugs(p)) for (const i of validateFilm(p, s)) out.push(`film ${s}: ${i}`)
 	for (const e of index) if (!slug || e.slug === slug) for (const i of validateStory(p, e)) out.push(`story ${e.slug}: ${i}`)
 	return { lines: out, problems: out.filter((l) => !l.includes('(info)')).length }
@@ -59,16 +61,16 @@ export function newFilm(p, slug, { scenes, title, date } = {}) {
 		voice.push({ scene: i, text: 'What the narrator says over this scene.', say: null })
 	}
 	for (const loc of p.site.locales) {
-		save(join(d, 'strings', `${loc}.json`), strings)
-		save(join(d, 'voice', `${loc}.json`), voice)
-		const body = join(p.content, 'stories', loc, `${slug}.json`)
+		save(p.layout.strings(d, loc), strings)
+		save(p.layout.voice(d, loc), voice)
+		const body = p.layout.story(slug, loc)
 		if (!exists(body)) save(body, {
 			title: film.title, dek: 'One or two sentences.',
 			sections: ids.filter((i) => !['hook', 'close'].includes(i)).map((i) => ({ id: i, eyebrow: name(i), title: 'Section title', body: ['Paragraph.'] })),
 			takeaway: strings['close.title'], takeawaySub: strings['close.sub'], sources: []
 		})
 	}
-	const ip = join(p.content, 'stories', 'index.json')
+	const ip = p.layout.storyIndex
 	const index = exists(ip) ? load(ip) : []
 	if (!index.some((e) => e.slug === slug)) index.push({ slug, publish_date: date || today(), kind: 'film', tags: [], minutes: 4 })
 	save(ip, index.sort((a, b) => a.publish_date.localeCompare(b.publish_date)))

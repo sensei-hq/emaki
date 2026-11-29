@@ -55,6 +55,8 @@ are built. Run the `fact-checker` agent over each card's claims before approval.
    the framework, writes `emaki.config.json`, the film source and the `/show/[film]` capture route, and copies the
    sample content), then install the packages it names (`@senseihq/emaki` plus the framework's wrapper, and
    `@senseihq/emaki-cli` + `playwright` as dev dependencies).
+   For an existing site whose films and stories already live elsewhere, set `layout` in `emaki.config.json` to
+   its paths instead of moving them, and check with `emaki layout` and `emaki validate`.
 2. Edit `content/` (the sample from `emaki init`: site.json with the owner's name, url, time zone, locales; the
    brand logo; ui strings per locale). Keep the sample story until the pilot replaces it.
 3. Build the routes: `/[locale]/` (home), `/[locale]/stories` (index with topic filters and search),

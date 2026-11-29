@@ -13,7 +13,7 @@ const count = (dir, test) => (exists(dir) ? readdirSync(dir).filter(test).length
 /** One piece's script and production status, in the shape the desk stores (Production in @senseihq/emaki-posting). */
 export function pieceStatus(p, slug, locale) {
 	const film = join(p.films, slug), files = filmFiles(p, slug, locale)
-	const voice = join(film, 'voice', `${locale}.json`), fj = join(film, 'film.json')
+	const voice = p.layout.voice(film, locale), fj = join(film, 'film.json')
 	const takesNeeded = exists(voice) ? load(voice).length : exists(fj) ? (load(fj).scenes ?? []).length : 0
 	const base = { motion: exists(fj), takes: count(p.prod(slug, locale, 'takes'), (n) => /^take-\d+\.(wav|mp3|m4a|aiff)$/.test(n)), takesNeeded }
 	const day = dayScriptPath(p, slug, locale)

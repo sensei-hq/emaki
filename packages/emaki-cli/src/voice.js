@@ -70,7 +70,7 @@ export async function listVoices(p, locale, override) {
 /** Synthesises take-NN.wav per voice line (or prints the recording list for `manual`). */
 export async function voice(p, slug, { locale, only, provider: override, opts = {}, log = console.info } = {}) {
 	const d = p.filmDir(slug)
-	const lines = load(join(d, 'voice', `${locale}.json`))
+	const lines = load(p.layout.voice(d, locale))
 	const pick = only ? new Set(String(only).split(',').map(Number)) : null
 	const { vcfg, prov } = chosen(p, locale, override, opts)
 	try {

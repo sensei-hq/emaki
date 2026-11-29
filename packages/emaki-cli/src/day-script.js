@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { exists } from './util.js'
 
 /** The campaign folder: emaki.config.json "campaign" (default campaign/). */
-export const campaignDir = (p) => join(p.root, p.cfg.campaign ?? 'campaign')
+export const campaignDir = (p) => p.layout.campaign
 
 /** The slug in a day script's file name: day-07-some-slug.md → some-slug. */
 export const slugOfScript = (file) => file.replace(/^.*\//, '').replace(/\.md$/, '').replace(/^day-\d+-/, '')

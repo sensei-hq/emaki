@@ -3,6 +3,33 @@
 JSON Schemas for every file are in `node_modules/@senseihq/emaki/schemas/`; `emaki validate` checks the cross-file rules below. The
 starter (`emaki init`, which copies it into `content/`) is a complete, valid example in English and Spanish.
 
+## Project layout (emaki.config.json `layout`)
+
+Where each kind of file lives, as path templates relative to the project root. Every key is optional; the defaults are
+the layout below, so a project without `layout` uses `content/` and `production/` as always (`content`,
+`production` and `campaign` remain shorthands for those roots). `emaki layout` prints each key, its template and what
+is there.
+
+| Key | Default | Tokens |
+|---|---|---|
+| `site` | `content/site.json` | none |
+| `logos` | `content/logos` | none |
+| `film` | `content/films/{film}` (must end in `/{film}`) | `{film}` |
+| `storyIndex` | `content/stories/index.json` | none |
+| `story` | `content/stories/{locale}/{slug}.json` | `{slug}` (required), `{locale}` |
+| `production` | `production/{slug}/{locale}` (takes/, render/, out/, sheets/ inside) | `{slug}` (required), `{locale}` |
+| `campaign` | `campaign` | none |
+| `strings`, `voice`, `timing` | `strings/{locale}.json`, `voice/{locale}.json`, `timing.{locale}.json` (inside the film folder) | `{locale}` |
+| `voiceWeb` | `voice/{locale}/{scene}.m4a` (inside the film folder) | `{scene}` (required), `{locale}` |
+
+A template using a token its key does not have is refused, naming the key.
+
+**One standard for languages.** The per-locale files below are the format. A single-language site adopts it as it is:
+- A template without `{locale}` is a single-language file (`timing.json`, `articles/{slug}.json`). `emaki validate`
+  refuses those once `site.json` lists a second locale: add `{locale}` to each and give each locale its file.
+- Reader text kept in the story index (`title`, `dek`) counts as the default locale's when the story body has none;
+  a body's own text wins.
+
 ## site.json
 
 `name`, `url`, `timeZone` (IANA; stories publish by date there), `locales`, `defaultLocale`, `rtl`, `brand`
