@@ -84,6 +84,10 @@ come back and repeats the frame.
   the film, two digits; `{film}` `{scene}` `{locale}` also work), cues each scene's `voice` start in the timing as
   above, and lists the film in the manifest (`{film: scene count}`, dropped when none of its takes is left). Nothing is
   written beside the film. Needs a logged-in wrangler.
+- **Every published story at once**: `emaki voice-web --published` narrates the film of each story whose
+  `publish_date` has come (in `site.json`'s time zone): its own film, else its Short film (`layout.shortFilm`), and
+  only films with a take for every voice line (it names the rest and why). With a bucket the manifest then lists
+  exactly those films, so an unpublished story's narration is never listed.
 - **Captions** come from the voice text (`.vtt` for the site player, `.srt` for uploads, burned in with `build --captions`). Review them in
   every locale. On the site, the player's CC toggle captions the scene on screen, and an article figure whose scene
   has a voice line gains its own CC toggle with a polite caption overlay; without a line neither renders.

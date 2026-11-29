@@ -130,3 +130,5 @@ with a manifest. Add `voiceWeb.target`:
   film of the same slug. `layout.shortFilm` (a film name with `{slug}`, default `{slug}`) names it; `stage`,
   `campaign status`/`due`, the desk's piece status and `campaign shortfilm` read it, falling back to the story's film
   when that Short film does not exist (as stage.py did).
+- `voice-web --published` (0.13.0): §3's "only published stories" — every story published by today (site time zone),
+  its film or Short film, only with every take; the bucket manifest lists exactly those (as sync_voice.py).
