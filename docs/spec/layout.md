@@ -118,9 +118,8 @@ with a manifest. Add `voiceWeb.target`:
 - `emaki voice-web --target bucket` writes the same voice-manifest.json and timing cues as sync_voice.py for the
   published films.
 
-## Open decisions (owner)
+## Decisions (owner, 2026-11-29)
 
-1. Move the website's local production files to `production/` (recommended: they are gitignored, so it is a local
-   move, and odd per-film rules stay out of emaki), or teach the layout per-kind templates for `films/campaign/shorts`.
-2. Keep the website single-language for now (recommended; the format lets it add locales later), or split stories per
-   locale during adoption.
+1. The website moves its local production files to `production/<slug>/en/` (gitignored, a local move); emaki gets no
+   per-kind layout rules.
+2. The website stays single-language for now (`timing.json`, `articles/{slug}.json`, reader text in the index).
