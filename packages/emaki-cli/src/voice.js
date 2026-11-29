@@ -6,7 +6,7 @@ import { OFFLINE, provider, TTSError, voiceConfig } from './tts.js'
 import { die, load, mediaLength, pad2, save } from './util.js'
 
 // The steps after the takes, re-exported: the timing (fit.js), the final videos (build-video.js), the takes (takes.js).
-export { fit, voiceWeb } from './fit.js'
+export { fit, voiceWeb, voiceWebPublished } from './fit.js'
 export { build, captions } from './build-video.js'
 export { takesFor } from './takes.js'
 

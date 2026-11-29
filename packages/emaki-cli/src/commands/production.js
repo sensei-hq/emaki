@@ -91,12 +91,20 @@ export function productionCommands(prog) {
 			console.info(`total ${r.total.toFixed(1)} s (${loc(o, p)})${r.written ? `\nwrote ${r.path}` : ''}`)
 		}))
 
-	prog.command('voice-web <slug>')
+	prog.command('voice-web [slug]')
 		.describe('Narration for the browser: each take as voice/<locale>/<scene>.m4a, and its start in timing.<locale>.json (needs ffmpeg).')
 		.option('--locale', 'Locale (default: the site default)')
+		.option('--published', 'Every story published by today (site time zone): its film, or its Short film; the manifest lists exactly those', false)
 		.action(act(async (slug, o) => {
-			const { voiceWeb } = await import('../voice.js')
+			const { voiceWeb, voiceWebPublished } = await import('../voice.js')
 			const p = P()
+			if (o.published) {
+				const r = voiceWebPublished(p, { locale: loc(o, p), log: (l) => console.info(`wrote ${l}`) })
+				for (const s of r.skipped) console.info(`skipped ${s.slug} (${s.why})`)
+				console.info(`${r.films.length} film${r.films.length === 1 ? '' : 's'} narrated${r.manifest ? `; wrote ${r.manifest}` : ''}`)
+				return
+			}
+			if (!slug) throw new MotionError('voice-web needs a film slug, or --published')
 			const r = voiceWeb(p, slug, { locale: loc(o, p), log: (l) => console.info(`wrote ${l}`) })
 			for (const f of r.removed) console.info(`removed ${f} (no take)`)
 			console.info(`wrote ${r.timing}`)

@@ -3,6 +3,7 @@
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { localizeScene, motionEnd } from '@senseihq/emaki'
+import { todayIn } from './campaign.js'
 import { webVoiceArgs } from './media.js'
 import { takesFor } from './takes.js'
 import { toBucket } from './voice-bucket.js'
@@ -89,4 +90,28 @@ export function fit(p, slug, { locale, check = false, length = mediaLength } = {
 	}
 	if (!check) save(tp, timing)
 	return { rows, total: rows.reduce((n, r) => n + r.runs, 0), path: p.rel(tp), written: !check }
+}
+
+/** `voice-web --published`: the narration of every story published by `today` (default: today in the site's time
+ *  zone), as a site with a narration bucket keeps it (sensei-hq.com's sync_voice.py): each story's own film, else its
+ *  Short film (layout.shortFilm); only films with a take for every voice line (the rest are named in `skipped`). With
+ *  voiceWeb.bucket the manifest then lists exactly those films. Returns { films, skipped, manifest? }. */
+export function voiceWebPublished(p, { locale = p.site.defaultLocale, today, now = new Date(), encode, upload, log = () => {} } = {}) {
+	today ??= todayIn(p.site.timeZone ?? 'UTC', now)
+	const index = existsSync(p.layout.storyIndex) ? load(p.layout.storyIndex) : []
+	const films = [], skipped = []
+	for (const e of index.filter((x) => x.publish_date <= today)) {
+		const film = [e.slug, p.layout.shortFilmName(e.slug)].find((f) => existsSync(join(p.layout.film(f), 'film.json')))
+		if (!film) { skipped.push({ slug: e.slug, why: 'no film' }); continue }
+		const vp = p.layout.voice(p.layout.film(film), locale)
+		const need = existsSync(vp) ? load(vp).length : 0, have = need ? takesFor(p, film, locale).size : 0
+		if (!need || have < need) { skipped.push({ slug: e.slug, why: `${film}: ${have} of ${need} takes` }); continue }
+		voiceWeb(p, film, { locale, encode, upload, log })
+		films.push(film)
+	}
+	if (!p.cfg.voiceWeb?.bucket) return { films, skipped }
+	const mp = join(p.root, p.cfg.voiceWeb.manifest ?? 'voice-manifest.json')
+	const m = existsSync(mp) ? load(mp) : {}
+	save(mp, Object.fromEntries(Object.entries(m).filter(([f]) => films.includes(f)).sort(([a], [b]) => a.localeCompare(b))))
+	return { films, skipped, manifest: p.rel(mp) }
 }
