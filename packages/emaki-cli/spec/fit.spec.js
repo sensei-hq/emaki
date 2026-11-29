@@ -72,4 +72,12 @@ describe('voice-web', () => {
 		expect(voiceWeb(load(d), 'demo', { locale: 'en' }).wrote).toEqual([])
 		expect(existsSync(join(d, 'content/films/demo/voice/en'))).toBe(false)
 	})
+	it('removes a narration folder its last take left', () => {
+		const d = project({ built: false })
+		put(d, 'content/films/demo/voice/en/hook.m4a', 'OLD')
+		put(d, 'content/films/demo/voice/en.json', [{ scene: 'gone', text: 'Cut.' }])
+		take(d, 1)
+		expect(voiceWeb(load(d), 'demo', { locale: 'en' }).removed).toEqual(['content/films/demo/voice/en/hook.m4a'])
+		expect(existsSync(join(d, 'content/films/demo/voice/en'))).toBe(false)
+	})
 })
