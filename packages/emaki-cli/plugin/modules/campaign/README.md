@@ -19,7 +19,8 @@ The folder is `campaign/` at the project root, or wherever `"campaign"` in `emak
 
 1. Plan the calendar with the owner (topics, order, cadence, which days are Shorts vs. articles only).
 2. Write the day scripts in batches of 5–7; the owner approves the batch.
-3. For each day: `emaki campaign shortfilm <slug>` (scenes and voice lines from the voiceover table), build the story
+3. For each day: `emaki campaign shortfilm <slug>` (scenes and voice lines from the voiceover table; a story that
+   already has a wide film sets `layout.shortFilm`, e.g. `short-{slug}`, so the Short gets its own film), build the story
    (the orchestrator's per-item loop), voice, render the 9:16 (and 16:9), build; `emaki carousel <slug>`.
 4. `emaki stage <slug>` (every channel's text from the day script); the owner approves; the scheduled poster publishes
    on the day. `emaki campaign status` shows what each day still needs; `emaki campaign due` gives today's piece as

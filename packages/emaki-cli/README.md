@@ -35,7 +35,7 @@ npx emaki init            # sample content, emaki.config.json, film source, /sho
 | `publish … --dry-run`, `publish youtube\|instagram --verify` | print exactly what would post and send nothing; check the keys read-only and name the account |
 | `carousel <slug…> \| --all` | a campaign day's Instagram carousel, 1080×1350 PNGs from its day script (needs Playwright) |
 | `campaign status [--from] [--days 14]` | what is due, and for each day: story, film, takes, render, Short, carousel, posts |
-| `campaign shortfilm <slug>` | a Short's film (one scene per beat, the voice lines) from its day script's voiceover table |
+| `campaign shortfilm <slug>` | a Short's film (one scene per beat, the voice lines) from its day script's voiceover table, named by `layout.shortFilm` (default the story's slug; `short-{slug}` keeps it beside the story's wide film) |
 | `campaign posted <slug> [--youtube id] [--instagram url] [--x url]` | record where a piece went: the campaign's `published.json` and the story's `social` links |
 | `campaign due [--date]`, `campaign calendar` | one day's piece as JSON (for automation); rewrite `CALENDAR.md` from `calendar.csv` |
 
