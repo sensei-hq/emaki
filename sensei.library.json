@@ -2,9 +2,9 @@
   "library": "emaki",
   "ecosystem": "npm",
   "version": ">=0.1",
-  "documents": "0.12.0",
+  "documents": "0.13.0",
   "repo": "https://github.com/sensei-hq/emaki",
-  "ref": "v0.12.0",
+  "ref": "v0.13.0",
   "packages": [
     "@senseihq/emaki",
     "@senseihq/emaki-cli",
