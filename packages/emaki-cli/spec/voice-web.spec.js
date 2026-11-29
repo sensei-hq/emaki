@@ -99,3 +99,60 @@ describe('init', () => {
 		expect(src).toContain("voiceText: import.meta.glob('/content/films/*/voice/*.json', { eager: true, import: 'default' })")
 	})
 })
+
+// The bucket target (docs/spec/layout.md §3): the site serves narration from a media bucket, as MP3 per take, and a
+// manifest tells its player which films have it. emaki.config.json voiceWeb.bucket switches voice-web to it.
+describe('voice-web to a media bucket', () => {
+	const bucketed = (extra = {}) => {
+		const n = narrated()
+		const cfg = { voiceWeb: { bucket: 'media', key: 'voice/{film}/take-{n}.mp3', manifest: 'content/voice-manifest.json', ...extra } }
+		writeFileSync(join(n.d, 'emaki.config.json'), JSON.stringify(cfg))
+		return { ...n, p: project(n.d) }
+	}
+	const mp3 = []
+	const encodeMp3 = (src, dst) => { mp3.push([src, dst.endsWith('.mp3')]); writeFileSync(dst, `mp3 of ${src}`) }
+
+	it('encodes each take to MP3, uploads it by scene number, cues the timing and lists the film in the manifest', () => {
+		const { d, p, film, takes } = bucketed()
+		writeFileSync(join(d, 'content/voice-manifest.json'), JSON.stringify({ zeta: 3, alpha: 2 }))
+		mp3.length = 0
+		const uploads = []
+		const r = voiceWeb(p, slug, { locale: 'en', encode: encodeMp3, upload: (file, key) => uploads.push([readFileSync(file, 'utf-8'), key]) })
+		const [a, b, c] = film.scenes.map((s) => s.id)
+		expect(mp3).toEqual([[join(takes, 'take-01.wav'), true], [join(takes, 'take-02.m4a'), true]])
+		expect(uploads).toEqual([[`mp3 of ${join(takes, 'take-01.wav')}`, `voice/${slug}/take-01.mp3`], [`mp3 of ${join(takes, 'take-02.m4a')}`, `voice/${slug}/take-02.mp3`]])
+		expect(r.wrote).toEqual([`media/voice/${slug}/take-01.mp3`, `media/voice/${slug}/take-02.mp3`])
+		const t = json(join(d, `content/films/${slug}/timing.en.json`)).scenes
+		expect([t[a].voice, t[b].voice, t[c]?.voice]).toEqual([p.lead, p.lead, undefined])
+		const m = readFileSync(join(d, 'content/voice-manifest.json'), 'utf-8')
+		expect(JSON.parse(m)).toEqual({ alpha: 2, [slug]: film.scenes.length, zeta: 3 })
+		expect(Object.keys(JSON.parse(m))).toEqual(['alpha', slug, 'zeta'])
+		expect(r.manifest).toBe('content/voice-manifest.json')
+		expect(existsSync(join(d, `content/films/${slug}/voice/en`))).toBe(false)
+	})
+
+	it('drops a film from the manifest when none of its takes is left', () => {
+		const { d, p, takes } = bucketed()
+		writeFileSync(join(d, 'content/voice-manifest.json'), JSON.stringify({ [slug]: 6, other: 1 }))
+		writeFileSync(join(d, `content/films/${slug}/voice/en.json`), JSON.stringify([{ scene: 'gone', text: 'Cut.' }]))
+		rmSync(join(takes, 'take-02.m4a'))
+		const r = voiceWeb(p, slug, { locale: 'en', encode: encodeMp3, upload: () => { throw new Error('nothing to upload') } })
+		expect(r.wrote).toEqual([])
+		expect(json(join(d, 'content/voice-manifest.json'))).toEqual({ other: 1 })
+	})
+
+	it('uploads with wrangler by default: the object, its type and cache, remote', async () => {
+		const { wranglerPut } = await import('../src/fit.js')
+		expect(wranglerPut({ bucket: 'media' }, 'voice/f/take-01.mp3', '/tmp/x.mp3')).toEqual({
+			cmd: 'npx', args: ['wrangler', 'r2', 'object', 'put', 'media/voice/f/take-01.mp3', '--file', '/tmp/x.mp3', '--content-type', 'audio/mpeg', '--cache-control', 'public, max-age=86400', '--remote'], cwd: undefined
+		})
+		expect(wranglerPut({ bucket: 'media', wrangler: 'bunx wrangler', cwd: 'sites/com', cacheControl: 'no-cache' }, 'k', 'f')).toEqual({
+			cmd: 'bunx', args: ['wrangler', 'r2', 'object', 'put', 'media/k', '--file', 'f', '--content-type', 'audio/mpeg', '--cache-control', 'no-cache', '--remote'], cwd: 'sites/com'
+		})
+	})
+
+	it('encodes MP3 for the bucket: mono, 128k', async () => {
+		const { mp3VoiceArgs } = await import('../src/media.js')
+		expect(mp3VoiceArgs('in.wav', 'out.mp3')).toEqual(['-v', 'error', '-y', '-i', 'in.wav', '-ac', '1', '-b:a', '128k', 'out.mp3'])
+	})
+})
