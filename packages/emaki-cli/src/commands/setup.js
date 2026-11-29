@@ -1,7 +1,8 @@
-// emaki init, plugin install, skills, agents, manifest, validate, migrate, new: setting a project up and keeping its
+// emaki init, plugin install, skills, agents, layout, manifest, validate, migrate, new: setting a project up and keeping its
 // content in shape.
 import { project } from '../config.js'
 import { manifest, newFilm, validate } from '../films.js'
+import { layoutReport } from '../layout.js'
 import { migrate } from '../migrate.js'
 import { act, P } from './run.js'
 
@@ -57,6 +58,14 @@ export function setupCommands(prog) {
 			if (sub === 'add') return report('agent', installAgents(o.all ? listAgents().map((a) => a.name) : o._, { force: o.force }))
 			for (const a of listAgents()) console.info(`${a.name}\n     ${a.description}`)
 			console.info('\nInstall with: emaki agents add <name> [...]   (or --all)')
+		}))
+
+	prog.command('layout')
+		.describe('Where each kind of file lives (emaki.config.json layout) and what is there, in the default locale.')
+		.action(act(() => {
+			const rows = layoutReport(P())
+			const w = (k) => Math.max(...rows.map((r) => r[k].length))
+			for (const r of rows) console.info(`${r.key.padEnd(w('key'))}  ${r.template.padEnd(w('template'))}  ${r.found}`)
 		}))
 
 	prog.command('manifest')
