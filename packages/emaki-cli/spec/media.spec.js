@@ -188,6 +188,8 @@ describe('build: ffmpeg arguments', () => {
 		expect(a.join(' ')).toContain('-map 0:v -map [a]')
 		expect(a.join(' ')).toContain('-t 21.800')
 		expect(a.at(-1)).toBe('o/demo-en-16x9.mp4')
+		// loudnorm works at 192 kHz and passes that on; the video goes out at 48 kHz (AAC would pick 96 kHz)
+		expect(a.join(' ')).toContain('-c:a aac -b:a 192k -ar 48000')
 	})
 	it('a take that outruns its scene: each scene cut from the picture, the long one frozen, its music looped under the hold', () => {
 		const plan = buildPlan(film, timing, takes, LT)
