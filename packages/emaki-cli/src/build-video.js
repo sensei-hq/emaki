@@ -7,6 +7,7 @@ import { SUFFIX } from './config.js'
 import { buildArgs, buildPlan, chaptersText, description, ffmeta, planTable, posterSteps, storyLink, webArgs, webNote, ytChapters } from './media.js'
 import { takesFor } from './takes.js'
 import { die, hasAudio, load, mediaLength, pad2, run } from './util.js'
+import { indexEntry } from './stories.js'
 
 const stamp = (t, sep = '.') => {
 	const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60
@@ -86,7 +87,7 @@ export function build(p, slug, { locale, captions: burn = false, check = false, 
 	writeFileSync(join(out, 'chapters.txt'), chaptersText(yt))
 	const story = p.layout.story(slug, locale)
 	const title = (existsSync(story) ? load(story).title : null) ?? film.title ?? slug
-	writeFileSync(join(out, 'description.txt'), description({ title, chapters: yt, link: storyLink(p.site, p.cfg, slug, locale) }))
+	writeFileSync(join(out, 'description.txt'), description({ title, chapters: yt, link: storyLink(p.site, p.cfg, slug, locale, indexEntry(p, slug)) }))
 	const built = [], videos = {}
 	for (const [layout, pic] of pics) {
 		const dst = join(out, `${slug}-${locale}-${SUFFIX[layout]}.mp4`)

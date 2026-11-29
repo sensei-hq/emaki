@@ -1,6 +1,7 @@
 // A story as the media pipeline needs it: its index entry with the reader-facing text of one locale, its public
 // link, the built files of its film, and the links of its posts written back into the stories index.
 import { join } from 'node:path'
+import { fillLink, storyPattern } from './build-media.js'
 import { SUFFIX } from './config.js'
 import { die, exists, load, save } from './util.js'
 
@@ -17,10 +18,16 @@ export function storyFor(p, slug, locale) {
 	return { ...entry, title: text.title ?? entry.title ?? film.title ?? slug, dek: text.dek ?? entry.dek ?? '', tags: entry.tags ?? [] }
 }
 
-/** The public link of a story: emaki.config.json "storyUrl" ({url}, {locale}, {slug}), default {url}/{locale}/stories/{slug}. */
+/** The index entry of a story, or undefined. */
+export function indexEntry(p, slug) {
+	const ip = storiesIndex(p)
+	return exists(ip) ? load(ip).find((e) => e.slug === slug) : undefined
+}
+
+/** The public link of a story (storyPattern in build-media.js: its entry's url, or storyUrl, one template or one per
+ *  index field value); without a site url, a link from the root. */
 export function storyUrl(p, slug, locale) {
-	const tpl = p.cfg.storyUrl ?? '{url}/{locale}/stories/{slug}'
-	return tpl.replaceAll('{url}', (p.site.url ?? '').replace(/\/$/, '')).replaceAll('{locale}', locale).replaceAll('{slug}', slug)
+	return fillLink(storyPattern(p.cfg, indexEntry(p, slug)), p.site, slug, locale)
 }
 
 /** #tag #tag from a story's first five tags (dashes dropped). */

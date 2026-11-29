@@ -73,13 +73,26 @@ export const chaptersText = (chapters) =>
 /** description.txt: the title, the chapter list and the story link, ready to paste into a video description. */
 export const description = ({ title, chapters, link = null }) => `${title}\n\n${chaptersText(chapters)}${link ? `\n${link}\n` : ''}`
 
-/** The story page a video links to: emaki.config.json storyUrl ({site} {locale} {slug}), by default
- *  {site}/{locale}/stories/{slug}; null when the pattern needs the site url and site.json has none. */
-export function storyLink(site, cfg, slug, locale) {
-	const pattern = cfg?.storyUrl ?? '{site}/{locale}/stories/{slug}'
-	const base = String(site?.url ?? '').replace(/\/+$/, '')
-	if (pattern.includes('{site}') && !base) return null
-	return pattern.replaceAll('{site}', base).replaceAll('{locale}', locale).replaceAll('{slug}', slug)
+/** The pattern of a story's link: its index entry's own `url`; else emaki.config.json storyUrl, a template or
+ *  { by: <index field>, <value>: template, default: template } for stories on more than one site; else
+ *  {url}/{locale}/stories/{slug}. */
+export function storyPattern(cfg, entry) {
+	if (entry?.url) return entry.url
+	const s = cfg?.storyUrl
+	const fallback = '{url}/{locale}/stories/{slug}'
+	if (s && typeof s === 'object') return s[entry?.[s.by]] ?? s.default ?? fallback
+	return s ?? fallback
+}
+
+/** A link pattern filled in: {url} (or {site}) is site.json's url, then {locale} and {slug}. */
+export const fillLink = (pattern, site, slug, locale) =>
+	pattern.replace(/\{(url|site)\}/g, String(site?.url ?? '').replace(/\/+$/, '')).replaceAll('{locale}', locale).replaceAll('{slug}', slug)
+
+/** The story page a video links to (storyPattern); null when the pattern needs the site url and site.json has none. */
+export function storyLink(site, cfg, slug, locale, entry = undefined) {
+	const pattern = storyPattern(cfg, entry)
+	if (/\{(url|site)\}/.test(pattern) && !site?.url) return null
+	return fillLink(pattern, site, slug, locale)
 }
 
 /** poster.jpg, poster-vertical.jpg and <slug>-<locale>-thumb.jpg (1280x720, YouTube's custom thumbnail): from the
