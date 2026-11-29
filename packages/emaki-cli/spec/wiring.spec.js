@@ -28,7 +28,7 @@ const sync = (name) => (...args) => {
 vi.mock('../src/capture.js', () => ({ sheet: stub('sheet'), render: stub('render') }))
 vi.mock('../src/voice.js', () => ({
 	ttsCheck: sync('ttsCheck'), setVoice: sync('setVoice'), listVoices: stub('listVoices'), voice: stub('voice'),
-	fit: sync('fit'), voiceWeb: sync('voiceWeb'), build: sync('build')
+	fit: sync('fit'), voiceWeb: sync('voiceWeb'), voiceWebPublished: sync('voiceWebPublished'), build: sync('build')
 }))
 vi.mock('../src/stage.js', () => ({ stage: stub('stage') }))
 vi.mock('../src/desk-plan.js', () => ({ productionStatus: stub('productionStatus'), deskRequests: stub('deskRequests'), deskReply: stub('deskReply') }))
@@ -249,6 +249,16 @@ describe('emaki production steps', () => {
 	it('voice-web logs each file, the takes it removed and the timing', async () => {
 		steps.answers.voiceWeb = (p, slug, o) => { o.log('a.m4a'); return { removed: ['b.m4a'], timing: 'timing.en.json' } }
 		expect((await emaki(project(), 'voice-web', 'demo')).out).toBe('wrote a.m4a\nremoved b.m4a (no take)\nwrote timing.en.json')
+	})
+
+	it('voice-web --published narrates every published story, naming what it skipped; no slug and no flag is refused', async () => {
+		steps.answers.voiceWebPublished = (p, o) => { o.log('media/voice/demo/take-01.mp3'); return { films: ['demo'], skipped: [{ slug: 'gap', why: 'gap: 1 of 2 takes' }], manifest: 'voice-manifest.json' } }
+		const r = await emaki(project(), 'voice-web', '--published')
+		expect(r.out).toBe('wrote media/voice/demo/take-01.mp3\nskipped gap (gap: 1 of 2 takes)\n1 film narrated; wrote voice-manifest.json')
+		expect(r.calls[0][2]).toMatchObject({ locale: 'en' })
+		const none = await emaki(project(), 'voice-web')
+		expect(none.code).toBe(1)
+		expect(none.err).toMatch(/voice-web needs a film slug, or --published/)
 	})
 
 	it('build passes --captions, --check and --out', async () => {
