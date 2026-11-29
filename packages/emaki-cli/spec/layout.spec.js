@@ -69,3 +69,25 @@ describe('layoutOf', () => {
 		expect(() => layoutOf(R, { layout: { site: 'content/{locale}/site.json' } })).toThrow(new MotionError('layout.site cannot use {locale} (no tokens)'))
 	})
 })
+
+describe('layoutReport', () => {
+	it('says where each key points and what is there, in the default locale', async () => {
+		const { project: load } = await import('../src/config.js')
+		const { layoutReport } = await import('../src/layout.js')
+		const { project } = await import('./helpers.js')
+		const rows = layoutReport(load(project()))
+		expect(rows.map((r) => [r.key, r.template, r.found])).toEqual([
+			['site', 'content/site.json', 'ok'],
+			['logos', 'content/logos', 'missing'],
+			['film', 'content/films/{film}', '1 film'],
+			['storyIndex', 'content/stories/index.json', '1 story'],
+			['story', 'content/stories/{locale}/{slug}.json', '1 of 1 (en)'],
+			['production', 'production/{slug}/{locale}', '1 of 1 films (en)'],
+			['campaign', 'films/campaign', 'missing'],
+			['strings', 'strings/{locale}.json', '0 of 1 films (en)'],
+			['voice', 'voice/{locale}.json', '1 of 1 films (en)'],
+			['timing', 'timing.{locale}.json', '0 of 1 films (en)'],
+			['voiceWeb', 'voice/{locale}/{scene}.m4a', '0 of 2 scenes (en)']
+		])
+	})
+})
