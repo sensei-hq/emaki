@@ -1,6 +1,7 @@
 // Where every file of a project lives (docs/spec/layout.md): path templates from emaki.config.json `layout`, relative
 // to the project root, with {film} {slug} {locale} {scene}. The defaults are the layout emaki has always had, and
 // `content`, `production` and `campaign` stay as shorthands for the roots. Every command resolves paths here.
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { MotionError } from './util.js'
 
@@ -68,4 +69,33 @@ export function layoutOf(root, cfg = {}) {
 		timing: inFilm('timing'),
 		voiceWeb: inFilm('voiceWeb')
 	}
+}
+
+const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
+
+/** `emaki layout`: each key's template and what is there, in the default locale, so a site can check its layout
+ *  before anything runs. Rows: { key, template, found }. */
+export function layoutReport(p) {
+	const L = p.layout, loc = p.site.defaultLocale, t = L.templates
+	const films = existsSync(L.films)
+		? readdirSync(L.films).filter((f) => existsSync(join(L.film(f), 'film.json'))).sort()
+		: []
+	const stories = existsSync(L.storyIndex) ? JSON.parse(readFileSync(L.storyIndex, 'utf-8')) : []
+	const of = (n, total, what) => `${n} of ${total} ${what} (${loc})`
+	const inFilms = (key) => of(films.filter((f) => existsSync(L[key](L.film(f), loc))).length, films.length, 'films')
+	const scenes = films.flatMap((f) => JSON.parse(readFileSync(join(L.film(f), 'film.json'), 'utf-8')).scenes.map((s) => [f, s.id]))
+	const found = {
+		site: existsSync(L.site) ? 'ok' : 'missing',
+		logos: existsSync(L.logos) ? 'ok' : 'missing',
+		film: plural(films.length, 'film'),
+		storyIndex: existsSync(L.storyIndex) ? `${stories.length} ${stories.length === 1 ? 'story' : 'stories'}` : 'missing',
+		story: `${stories.filter((s) => existsSync(L.story(s.slug, loc))).length} of ${stories.length} (${loc})`,
+		production: of(films.filter((f) => existsSync(L.prod(f, loc))).length, films.length, 'films'),
+		campaign: existsSync(L.campaign) ? 'ok' : 'missing',
+		strings: inFilms('strings'),
+		voice: inFilms('voice'),
+		timing: inFilms('timing'),
+		voiceWeb: of(scenes.filter(([f, id]) => existsSync(L.voiceWeb(L.film(f), loc, id))).length, scenes.length, 'scenes')
+	}
+	return Object.keys(t).map((key) => ({ key, template: t[key], found: found[key] }))
 }
