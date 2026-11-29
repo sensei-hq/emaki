@@ -65,5 +65,7 @@ describe('layoutOf', () => {
 		expect(() => layoutOf(R, { layout: { voiceWeb: 'voice/{locale}.m4a' } })).toThrow(new MotionError('layout.voiceWeb needs {scene}'))
 		expect(() => layoutOf(R, { layout: { stories: 'x' } })).toThrow(new MotionError('layout.stories is not a layout key (site, logos, film, storyIndex, story, production, campaign, strings, voice, timing, voiceWeb)'))
 		expect(() => layoutOf(R, { layout: { production: 'production/{locale}' } })).toThrow(new MotionError('layout.production needs {slug}'))
+		expect(() => layoutOf(R, { layout: { timing: 'timing.{scene}.json' } })).toThrow(new MotionError('layout.timing cannot use {scene} (only {locale})'))
+		expect(() => layoutOf(R, { layout: { site: 'content/{locale}/site.json' } })).toThrow(new MotionError('layout.site cannot use {locale} (no tokens)'))
 	})
 })
