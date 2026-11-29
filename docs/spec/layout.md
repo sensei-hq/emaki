@@ -69,8 +69,8 @@ single-language site adopt it as it is and grow into more languages without a re
 1. **Reader text in the index is the default locale's.** `title`, `dek`, `kanjiGloss`, `series` in an index entry are
    read as the default locale's values when its story body has none. A body in any locale wins over them.
 2. **Locale-less templates are the default locale** (rule above), so `timing.json` + `story: articles/{slug}.json`
-   is valid for an English-only site; adding a locale means adding `{locale}` to those keys and running
-   `emaki layout --split <key>` (moves the default-locale file to its locale path; never overwrites).
+   is valid for an English-only site; adding a locale means adding `{locale}` to those keys and giving each locale its
+   file (`emaki validate` names the keys). A `--split` helper is left for when a site adds its second locale.
 
 ### 3. Narration targets for `voice-web`
 

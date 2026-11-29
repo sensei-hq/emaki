@@ -76,6 +76,14 @@ come back and repeats the frame.
   `.m4a` files with the story; rerun `voice-web` after re-recording a take (a scene whose take is gone
   loses its file). Vite apps glob them as URLs (`voice` in the source, written by `emaki init`); the fetch loader
   reads them from the published content folder.
+- **Narration from a media bucket**: a site that serves narration from object storage sets `voiceWeb` in
+  `emaki.config.json`: `{ "bucket": "<r2 bucket>", "key": "voice/{film}/take-{n}.mp3", "manifest": "<path>/voice-manifest.json",
+  "wrangler": "npx wrangler", "cwd": "<folder to run it in>", "cacheControl": "public, max-age=86400" }` (`bucket`
+  required; the rest are those defaults, `manifest` default `voice-manifest.json`). `voice-web` then encodes each take
+  as MP3 (mono, 128k), uploads it with `wrangler r2 object put --remote` under the key (`{n}` is the scene's number in
+  the film, two digits; `{film}` `{scene}` `{locale}` also work), cues each scene's `voice` start in the timing as
+  above, and lists the film in the manifest (`{film: scene count}`, dropped when none of its takes is left). Nothing is
+  written beside the film. Needs a logged-in wrangler.
 - **Captions** come from the voice text (`.vtt` for the site player, `.srt` for uploads, burned in with `build --captions`). Review them in
   every locale. On the site, the player's CC toggle captions the scene on screen, and an article figure whose scene
   has a voice line gains its own CC toggle with a polite caption overlay; without a line neither renders.
