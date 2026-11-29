@@ -70,6 +70,11 @@ describe('a story as the media pipeline reads it', () => {
 	it('links a story at {url}/{locale}/stories/{slug} by default, and without a site url from the root', () => {
 		expect(storyUrl(load(bare({ 'content/site.json': { url: 'https://s.example/', locales: ['en'], defaultLocale: 'en' } })), 'a', 'en')).toBe('https://s.example/en/stories/a')
 		expect(storyUrl(load(bare()), 'a', 'es')).toBe('/es/stories/a')
+		const multi = bare({
+			'emaki.config.json': { storyUrl: { by: 'app', sensei: 'https://sensei-hq.com/articles/{slug}', default: 'https://sensei-hq.org/articles/{slug}' } },
+			'content/stories/index.json': [{ slug: 'relay', publish_date: '2026-11-12', app: 'sensei' }, { slug: 'forms', publish_date: '2026-11-20', app: 'rokkit' }, { slug: 'own', publish_date: '2026-11-21', url: 'https://x.example/own' }]
+		})
+		expect(['relay', 'forms', 'own'].map((s) => storyUrl(load(multi), s, 'en'))).toEqual(['https://sensei-hq.com/articles/relay', 'https://sensei-hq.org/articles/forms', 'https://x.example/own'])
 	})
 
 	it('refuses to record links for a piece the index does not have, and links a Short\'s id as /shorts/', () => {

@@ -188,6 +188,8 @@ describe('build: ffmpeg arguments', () => {
 		expect(a.join(' ')).toContain('-map 0:v -map [a]')
 		expect(a.join(' ')).toContain('-t 21.800')
 		expect(a.at(-1)).toBe('o/demo-en-16x9.mp4')
+		// loudnorm works at 192 kHz and passes that on; the video goes out at 48 kHz (AAC would pick 96 kHz)
+		expect(a.join(' ')).toContain('-c:a aac -b:a 192k -ar 48000')
 	})
 	it('a take that outruns its scene: each scene cut from the picture, the long one frozen, its music looped under the hold', () => {
 		const plan = buildPlan(film, timing, takes, LT)
@@ -219,7 +221,7 @@ describe('build: ffmpeg arguments', () => {
 		const flat = buildPlan(two, {}, new Map([['a', { file: 'a.wav', seconds: 1 }]]), LT)
 		const ext = buildPlan(two, {}, new Map([['a', { file: 'a.wav', seconds: 3.5 }]]), LT)
 		const io = { pic: 'p.mp4', voice: 'v.wav', dst: 'o.mp4' }
-		const out = ' -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -c:a aac -b:a 192k'
+		const out = ' -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000'
 		const duck = (vo) => `[mu]volume=0.55[sc];[${vo}:a]aresample=48000,asplit=2[vo][key];[sc][key]sidechaincompress=threshold=0.05:ratio=6:release=400[duck];[duck][vo]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]`
 		expect(buildArgs({ ...io, plan: flat, music: true, subtitles: 'subtitles=s.srt' }).join(' ')).toBe(
 			`-y -v error -i p.mp4 -i v.wav -filter_complex [0:a]aresample=48000,aformat=channel_layouts=stereo[mu];${duck(1)};[0:v]subtitles=s.srt[v] -map [v] -map [a]${out} -t 9.000 -movflags +faststart o.mp4`)
@@ -272,6 +274,17 @@ describe('build: description.txt', () => {
 		expect(storyLink({ url: 'https://sensei-hq.com' }, { storyUrl: '{site}/articles/{slug}' }, 'demo', 'en')).toBe('https://sensei-hq.com/articles/demo')
 		expect(storyLink({ url: '' }, {}, 'demo', 'en')).toBeNull()
 		expect(storyLink({}, { storyUrl: 'https://x.dev/{locale}/{slug}' }, 'demo', 'fr')).toBe('https://x.dev/fr/demo')
+	})
+	it('reads {url} as well as {site}, so build and stage take the same storyUrl', () => {
+		expect(storyLink({ url: 'https://sensei-hq.com/' }, { storyUrl: '{url}/articles/{slug}' }, 'demo', 'en')).toBe('https://sensei-hq.com/articles/demo')
+		expect(storyLink({}, { storyUrl: '{url}/articles/{slug}' }, 'demo', 'en')).toBeNull()
+	})
+	it('a story on another site: its index entry\'s url, or storyUrl chosen by an index field', () => {
+		const multi = { storyUrl: { by: 'app', sensei: 'https://sensei-hq.com/articles/{slug}', default: 'https://sensei-hq.org/articles/{slug}' } }
+		expect(storyLink({}, multi, 'relay', 'en', { slug: 'relay', app: 'sensei' })).toBe('https://sensei-hq.com/articles/relay')
+		expect(storyLink({}, multi, 'forms', 'en', { slug: 'forms', app: 'rokkit' })).toBe('https://sensei-hq.org/articles/forms')
+		expect(storyLink({ url: 'https://a.example' }, {}, 'x', 'en', { slug: 'x', url: 'https://elsewhere.example/x' })).toBe('https://elsewhere.example/x')
+		expect(storyLink({ url: 'https://a.example' }, { storyUrl: { by: 'app', sensei: '{site}/s/{slug}' } }, 'x', 'en', { app: 'other' })).toBe('https://a.example/en/stories/x')
 	})
 })
 
