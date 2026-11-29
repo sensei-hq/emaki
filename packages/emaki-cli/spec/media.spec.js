@@ -273,6 +273,17 @@ describe('build: description.txt', () => {
 		expect(storyLink({ url: '' }, {}, 'demo', 'en')).toBeNull()
 		expect(storyLink({}, { storyUrl: 'https://x.dev/{locale}/{slug}' }, 'demo', 'fr')).toBe('https://x.dev/fr/demo')
 	})
+	it('reads {url} as well as {site}, so build and stage take the same storyUrl', () => {
+		expect(storyLink({ url: 'https://sensei-hq.com/' }, { storyUrl: '{url}/articles/{slug}' }, 'demo', 'en')).toBe('https://sensei-hq.com/articles/demo')
+		expect(storyLink({}, { storyUrl: '{url}/articles/{slug}' }, 'demo', 'en')).toBeNull()
+	})
+	it('a story on another site: its index entry\'s url, or storyUrl chosen by an index field', () => {
+		const multi = { storyUrl: { by: 'app', sensei: 'https://sensei-hq.com/articles/{slug}', default: 'https://sensei-hq.org/articles/{slug}' } }
+		expect(storyLink({}, multi, 'relay', 'en', { slug: 'relay', app: 'sensei' })).toBe('https://sensei-hq.com/articles/relay')
+		expect(storyLink({}, multi, 'forms', 'en', { slug: 'forms', app: 'rokkit' })).toBe('https://sensei-hq.org/articles/forms')
+		expect(storyLink({ url: 'https://a.example' }, {}, 'x', 'en', { slug: 'x', url: 'https://elsewhere.example/x' })).toBe('https://elsewhere.example/x')
+		expect(storyLink({ url: 'https://a.example' }, { storyUrl: { by: 'app', sensei: '{site}/s/{slug}' } }, 'x', 'en', { app: 'other' })).toBe('https://a.example/en/stories/x')
+	})
 })
 
 describe('build: posters and the thumbnail', () => {
