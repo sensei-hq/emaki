@@ -115,6 +115,9 @@ export function webNote(bytes) {
 export const webVoiceArgs = (src, dst) => ['-y', '-v', 'error', '-i', src, '-vn', '-ac', '1', '-ar', '48000',
 	'-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart', dst]
 
+/** A take as MP3 for a media bucket (voice-web's bucket target): mono, 128k, as the website's players expect. */
+export const mp3VoiceArgs = (src, dst) => ['-v', 'error', '-y', '-i', src, '-ac', '1', '-b:a', '128k', dst]
+
 const LOUDNORM = 'loudnorm=I=-14:TP=-1.5:LRA=11'
 
 /** The rendered picture as one input; its own audio track, when `music`, resampled as the score. */

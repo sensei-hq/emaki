@@ -7,7 +7,7 @@ import { SUFFIX } from './config.js'
 import { die } from './util.js'
 
 export {
-	buildPlan, planTable, ffmeta, ytChapters, chaptersText, description, storyLink, posterSteps, webArgs, webNote, webVoiceArgs, buildArgs
+	buildPlan, planTable, ffmeta, ytChapters, chaptersText, description, storyLink, posterSteps, webArgs, webNote, webVoiceArgs, mp3VoiceArgs, buildArgs
 } from './build-media.js'
 
 /** The frames to capture: from `from` (default 0) to `to` (default and at most the film's end), at least one. */

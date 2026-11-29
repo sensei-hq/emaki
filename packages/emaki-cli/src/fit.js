@@ -5,24 +5,35 @@ import { dirname, join } from 'node:path'
 import { localizeScene, motionEnd } from '@senseihq/emaki'
 import { webVoiceArgs } from './media.js'
 import { takesFor } from './takes.js'
+import { toBucket } from './voice-bucket.js'
+
+export { wranglerPut } from './voice-bucket.js'
 import { die, load, mediaLength, run, save } from './util.js'
 
-/** The narration for the browser: each take as voice/<locale>/<scene>.m4a beside the film, and in timing.<locale>.json
+/** The narration for the browser: each take as voice/<locale>/<scene>.m4a beside the film (or, with voiceWeb.bucket in
+ *  emaki.config.json, as MP3 in a media bucket plus a manifest: voice-bucket.js), and in timing.<locale>.json
  *  each narrated scene's `voice` start (the same lead the videos use), so the story player and article figures speak
  *  in step with the picture. A scene whose take is gone loses its file and its start. Run after `fit`. */
-export function voiceWeb(p, slug, { locale, encode = (src, dst) => run('ffmpeg', webVoiceArgs(src, dst)), log = () => {} } = {}) {
+export function voiceWeb(p, slug, { locale, encode = undefined, upload = undefined, log = () => {} } = {}) {
 	const d = p.filmDir(slug), takes = takesFor(p, slug, locale)
 	if (!takes.size) die(`${slug} has no takes for ${locale}: record or synthesise them first (emaki voice ${slug} --locale ${locale})`)
 	const film = load(join(d, 'film.json')), tp = p.layout.timing(d, locale)
 	const timing = existsSync(tp) ? load(tp) : { scenes: {} }
 	const tsc = (timing.scenes ??= {})
+	if (p.cfg.voiceWeb?.bucket) {
+		const r = toBucket(p, slug, { locale, takes, film, tsc, encode, upload })
+		r.wrote.forEach((k) => log(k))
+		save(tp, timing)
+		return { wrote: r.wrote, removed: [], timing: p.rel(tp), manifest: r.manifest }
+	}
+	const enc = encode ?? ((src, dst) => run('ffmpeg', webVoiceArgs(src, dst)))
 	const wrote = [], removed = [], folders = new Set()
 	for (const s of film.scenes) {
 		const dst = p.layout.voiceWeb(d, locale, s.id), c = tsc[s.id] ?? {}
 		folders.add(dirname(dst))
 		if (takes.has(s.id)) {
 			mkdirSync(dirname(dst), { recursive: true })
-			encode(takes.get(s.id)[0], dst)
+			enc(takes.get(s.id)[0], dst)
 			wrote.push(p.rel(dst))
 			log(`${p.rel(dst)}`)
 			c.voice = p.lead
