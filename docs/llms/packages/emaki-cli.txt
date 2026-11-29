@@ -48,7 +48,7 @@ and `social`) and never replaces one that is there. Published files come from `p
 (`out/<slug>-<locale>-16x9.mp4`, `-9x16.mp4`, `.srt`, `out/description.txt` if you wrote one, and the covers in
 `render/`). A campaign lives in `campaign/` (`calendar.csv`, `days/day-NN-<slug>.md`, `carousels/<slug>/`,
 `published.json`); a day script gives every channel's text for `stage`. Settings in `emaki.config.json`, all
-optional: `campaign` (the folder), `storyUrl` (a story's public link, default `{url}/{locale}/stories/{slug}`), and
+optional: `campaign` (the folder), `storyUrl` (a story's public link, default `{url}/{locale}/stories/{slug}`; `{site}` works for `{url}`; for stories on more than one site, `{ "by": "<index field>", "<value>": "<template>", "default": "<template>" }`, and an index entry's own `url` always wins), and
 `carousel` (`marks` per topic, `mark`, `footer`, `swipe`, `last`, or a `template` HTML file).
 
 Credentials come from environment variables (or CI secrets) only; nothing writes them to a file or prints them:

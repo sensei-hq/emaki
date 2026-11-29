@@ -96,7 +96,9 @@ come back and repeats the frame.
   `<slug>-<locale>-thumb.jpg` (1280x720, YouTube's custom thumbnail).
 - **Chapters**: one per scene is embedded in each final MP4; `chapters.txt` is YouTube's list (from 0:00, every
   chapter ≥ 10 s, short scenes folded in), and `description.txt` is title + chapters + the story link
-  (`<site url>/<locale>/stories/<slug>`, or `storyUrl` in `emaki.config.json`, e.g. `{site}/articles/{slug}`).
+  (`<site url>/<locale>/stories/<slug>`, or `storyUrl` in `emaki.config.json`, e.g. `{url}/articles/{slug}`, or one
+  template per value of an index field for stories on more than one site; an entry's own `url` wins). `stage` uses
+  the same link.
 - **Credentials**: every provider key lives in the environment only; never in files, never committed, never printed,
   never pasted into chat. Each take run records which provider and voice made it (`takes/provider.json`).
 
