@@ -77,6 +77,8 @@ describe('a day\'s Short from its own film', () => {
 		expect(r).toMatchObject({ slug: 'short-daily', path: 'content/films/short-daily/film.json' })
 		expect(json(join(d, 'content/films/short-daily/voice/en.json'))).toHaveLength(2)
 		expect(existsSync(join(d, 'content/films/daily'))).toBe(false)
+		expect(json(join(d, 'content/stories/index.json')).map((e) => e.slug)).toEqual(['demo', 'daily'])
+		expect(existsSync(join(d, 'content/stories/en/short-daily.json'))).toBe(false)
 		expect(() => shortFilm(load(d), 'demo')).toThrow(/content\/films\/short-demo already exists/)
 	})
 })
