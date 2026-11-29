@@ -177,6 +177,6 @@ export function buildArgs({ pic, voice, plan, music, subtitles = null, chapters 
 		vid = '[v]'
 	}
 	return ['-y', '-v', 'error', ...inputs, '-filter_complex', fc.join(';'), '-map', vid, '-map', '[a]', ...meta,
-		'-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k',
+		'-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',
 		'-t', plan.total.toFixed(3), '-movflags', '+faststart', dst]
 }
