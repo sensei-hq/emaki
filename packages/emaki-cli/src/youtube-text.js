@@ -27,7 +27,7 @@ export function chapters(plan) {
 /** Each scene's start and running time in one locale (design time, holds, and timing.<locale>.json). */
 export function scenePlan(p, slug, locale) {
 	const d = join(p.films, slug), film = load(join(d, 'film.json'))
-	const tp = join(d, `timing.${locale}.json`), tm = exists(tp) ? (load(tp).scenes ?? {}) : {}
+	const tp = p.layout.timing(d, locale), tm = exists(tp) ? (load(tp).scenes ?? {}) : {}
 	let at = 0
 	return film.scenes.map((s) => {
 		const dur = runningTime(s, tm[s.id])

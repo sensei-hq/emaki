@@ -46,7 +46,7 @@ const burnIn = (srtPath, layout) => {
  *  builds nothing; `out` is the output folder (default production/<slug>/<locale>/out/). */
 export function build(p, slug, { locale, captions: burn = false, check = false, out: target = undefined, log = console.info, length = mediaLength } = {}) {
 	const d = p.filmDir(slug), film = load(join(d, 'film.json'))
-	const tp = join(d, `timing.${locale}.json`)
+	const tp = p.layout.timing(d, locale)
 	const tm = existsSync(tp) ? (load(tp).scenes ?? {}) : {}
 	const takes = takesFor(p, slug, locale)
 	const plan = buildPlan(film, tm, new Map([...takes].map(([sid, [file]]) => [sid, { file, seconds: length(file) }])), p)
@@ -84,7 +84,7 @@ export function build(p, slug, { locale, captions: burn = false, check = false, 
 	writeFileSync(chapters, ffmeta(plan.rows))
 	const yt = ytChapters(plan.rows)
 	writeFileSync(join(out, 'chapters.txt'), chaptersText(yt))
-	const story = join(p.content, 'stories', locale, `${slug}.json`)
+	const story = p.layout.story(slug, locale)
 	const title = (existsSync(story) ? load(story).title : null) ?? film.title ?? slug
 	writeFileSync(join(out, 'description.txt'), description({ title, chapters: yt, link: storyLink(p.site, p.cfg, slug, locale) }))
 	const built = [], videos = {}

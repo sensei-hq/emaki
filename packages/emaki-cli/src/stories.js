@@ -4,14 +4,14 @@ import { join } from 'node:path'
 import { SUFFIX } from './config.js'
 import { die, exists, load, save } from './util.js'
 
-export const storiesIndex = (p) => join(p.content, 'stories', 'index.json')
+export const storiesIndex = (p) => p.layout.storyIndex
 
 /** The index entry merged with title/dek/… from stories/<locale>/<slug>.json (else the default locale's). */
 export function storyFor(p, slug, locale) {
 	const ip = storiesIndex(p)
 	const entry = exists(ip) ? load(ip).find((e) => e.slug === slug) : null
 	if (!entry) die(`${slug} is not in ${p.rel(ip)}`)
-	const body = [locale, p.site.defaultLocale].map((l) => join(p.content, 'stories', l, `${slug}.json`)).find(exists)
+	const body = [locale, p.site.defaultLocale].map((l) => p.layout.story(slug, l)).find(exists)
 	const text = body ? load(body) : {}
 	const film = exists(join(p.films, slug, 'film.json')) ? load(join(p.films, slug, 'film.json')) : {}
 	return { ...entry, title: text.title ?? entry.title ?? film.title ?? slug, dek: text.dek ?? entry.dek ?? '', tags: entry.tags ?? [] }

@@ -1,7 +1,7 @@
 // The content contracts validate checks: a film's files, scenes, strings and voice lines per locale, and a story's
 // date and bodies. Each check returns its problems as lines; lines prefixed "(info)" are notes, not failures.
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { KEY } from './config.js'
 import { exists, load } from './util.js'
 
@@ -46,31 +46,31 @@ function sceneIssues(d, s, used) {
 const coverIssues = (film) =>
 	film.cover || film.scenes.at(-1)?.id === 'close' ? [] : ['the last scene should be "close" (the punchline card is the cover), or film.json should name its cover']
 
-function stringIssues(st, loc, used) {
+function stringIssues(st, file, used) {
 	const missing = [...used].filter((k) => !(k in st)).sort()
 	const unused = Object.keys(st).filter((k) => !used.has(k)).sort()
-	return [['missing', missing], ['unused', unused]].filter(([, ks]) => ks.length).map(([what, ks]) => `strings/${loc}.json: ${what} ${list(ks)}`)
+	return [['missing', missing], ['unused', unused]].filter(([, ks]) => ks.length).map(([what, ks]) => `${file}: ${what} ${list(ks)}`)
 }
 
-function voiceIssues(d, film, loc) {
-	const vp = join(d, 'voice', `${loc}.json`)
+function voiceIssues(L, d, film, loc) {
+	const vp = L.voice(d, loc)
 	if (!exists(vp)) return []
 	const v = new Set(load(vp).map((x) => x.scene))
 	const gap = film.scenes.map((s) => s.id).filter((id) => !v.has(id))
-	return gap.length ? [`voice/${loc}.json: no line for ${gap.join(', ')}`] : []
+	return gap.length ? [`${relative(d, vp)}: no line for ${gap.join(', ')}`] : []
 }
 
-function localeIssues(d, film, loc, used) {
-	const sp = join(d, 'strings', `${loc}.json`)
-	if (!exists(sp)) return used.size ? [`strings/${loc}.json is missing`] : []
-	return [...stringIssues(load(sp), loc, used), ...voiceIssues(d, film, loc)]
+function localeIssues(L, d, film, loc, used) {
+	const sp = L.strings(d, loc)
+	if (!exists(sp)) return used.size ? [`${relative(d, sp)} is missing`] : []
+	return [...stringIssues(load(sp), relative(d, sp), used), ...voiceIssues(L, d, film, loc)]
 }
 
 export function validateFilm(p, slug) {
 	const d = p.filmDir(slug), film = load(join(d, 'film.json')), used = new Set()
 	// In this order: the scenes collect the {{keys}} the locales are checked against.
 	const look = lookIssues(d, film), scenes = film.scenes.flatMap((s) => sceneIssues(d, s, used))
-	return [...look, ...scenes, ...coverIssues(film), ...p.site.locales.flatMap((loc) => localeIssues(d, film, loc, used))]
+	return [...look, ...scenes, ...coverIssues(film), ...p.site.locales.flatMap((loc) => localeIssues(p.layout, d, film, loc, used))]
 }
 
 const isEmpty = (v) => !v || (Array.isArray(v) && !v.length)
@@ -83,7 +83,7 @@ const figureNotes = (b, loc, sceneIds) => (b.sections ?? [])
 	.map((s) => `(info) ${loc}: section ${s.id} has no figure (no scene of that id)`)
 
 function bodyIssues(p, slug, loc, film, sceneIds) {
-	const f = join(p.content, 'stories', loc, `${slug}.json`)
+	const f = p.layout.story(slug, loc)
 	if (!exists(f)) return [loc === p.site.defaultLocale ? `stories/${loc}/${slug}.json is missing` : `(info) stories/${loc}/${slug}.json not translated yet`]
 	const b = load(f)
 	const empty = ['title', 'dek', 'sections'].filter((k) => isEmpty(b[k])).map((k) => `${loc}: ${k} is empty`)

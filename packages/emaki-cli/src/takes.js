@@ -6,7 +6,7 @@ import { load, pad2 } from './util.js'
 
 /** scene id → [take file, voice line] for the takes that exist. */
 export function takesFor(p, slug, locale) {
-	const d = p.filmDir(slug), lines = load(join(d, 'voice', `${locale}.json`)), folder = p.prod(slug, locale, 'takes')
+	const d = p.filmDir(slug), lines = load(p.layout.voice(d, locale)), folder = p.prod(slug, locale, 'takes')
 	const out = new Map()
 	lines.forEach((l, i) => {
 		for (const ext of ['wav', 'mp3', 'm4a', 'aiff']) {
