@@ -256,6 +256,8 @@ describe('emaki production steps', () => {
 		const r = await emaki(project(), 'voice-web', '--published')
 		expect(r.out).toBe('wrote media/voice/demo/take-01.mp3\nskipped gap (gap: 1 of 2 takes)\n1 film narrated; wrote voice-manifest.json')
 		expect(r.calls[0][2]).toMatchObject({ locale: 'en' })
+		steps.answers.voiceWebPublished = () => ({ films: [], skipped: [] })
+		expect((await emaki(project(), 'voice-web', '--published')).out).toBe('0 films narrated')
 		const none = await emaki(project(), 'voice-web')
 		expect(none.code).toBe(1)
 		expect(none.err).toMatch(/voice-web needs a film slug, or --published/)
