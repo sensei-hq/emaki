@@ -53,7 +53,8 @@ describe('stage: a film', () => {
 		expect(put1.headers).toMatchObject({ 'cf-access-client-id': 'stager-id.access', 'x-content-sha256': sha(wide), 'content-type': 'video/mp4' })
 		expect(put1.headers['cf-access-client-secret']).toBe(ENV.STAGER_CLIENT_SECRET)
 		expect(Buffer.compare(put1.body, wide)).toBe(0)
-		expect(fetch.calls[1].headers['content-type']).toBe('text/plain')
+		// application/x-subrip, not text/plain: a SvelteKit desk refuses a cross-site PUT typed as a form (text/plain is one)
+		expect(fetch.calls[1].headers['content-type']).toBe('application/x-subrip')
 		const [yt, reel, x] = staged(fetch)
 		expect(yt).toEqual({
 			slug: 'demo', channel: 'youtube',
@@ -61,7 +62,7 @@ describe('stage: a film', () => {
 				title: 'Demo story', description: 'What the reader gets.', tags: ['ai'], short: false,
 				media: [
 					{ key: 'demo/demo-en-16x9.mp4', sha256: sha(wide), type: 'video/mp4' },
-					{ key: 'demo/demo-en.srt', sha256: sha(readFileSync(join(d, 'production/demo/en/out/demo-en.srt'))), type: 'text/plain' },
+					{ key: 'demo/demo-en.srt', sha256: sha(readFileSync(join(d, 'production/demo/en/out/demo-en.srt'))), type: 'application/x-subrip' },
 					{ key: 'demo/youtube-demo-en-thumb.jpg', sha256: sha(Buffer.from('THUMB')), type: 'image/jpeg' }
 				]
 			}
