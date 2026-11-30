@@ -16,7 +16,8 @@ import { deskClient } from './desk-client.js'
 import { filmFiles, hashtags, storyFor, storyUrl } from './stories.js'
 import { die, exists, load, run, save } from './util.js'
 
-const TYPES = { mp4: 'video/mp4', srt: 'text/plain', vtt: 'text/vtt' }
+// .srt as application/x-subrip: a SvelteKit desk refuses a cross-site PUT typed text/plain (a form type)
+const TYPES = { mp4: 'video/mp4', srt: 'application/x-subrip', vtt: 'text/vtt' }
 const typeOf = (f) => TYPES[f.split('.').pop()] ?? 'image/jpeg'
 
 /** PNG → JPEG with ffmpeg (Instagram takes JPEG only), into a temp folder. */
