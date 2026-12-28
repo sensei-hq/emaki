@@ -5,7 +5,7 @@ import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { chapters, mergeDescription, MotionError, project as load, publish } from '../src/api.js'
-import { ENV, fakeFetch, json, logger, project, put, SECRETS } from './helpers.js'
+import { DAY, ENV, fakeFetch, json, logger, project, put, SECRETS } from './helpers.js'
 
 const index = (d) => json(join(d, 'content/stories/index.json'))[0]
 const lines = (f) => f.calls.map((c) => `${c.method} ${c.url.split('?')[0]}`)
@@ -173,6 +173,102 @@ describe('publish youtube', () => {
 		await expect(publish(load(project()), 'youtube', 'demo', { env: {}, fetch, log: logger() })).rejects.toThrow(/missing YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN/)
 		await expect(publish(load(project({ built: false })), 'youtube', 'demo', { dryRun: true, env: {}, log: logger() })).rejects.toThrow(/no built 16:9 video .*emaki build demo/)
 		expect(fetch.calls).toEqual([])
+	})
+})
+
+/** A campaign day (day script) whose Short is its own film, short-demo (layout.shortFilm), as on sensei-hq.com. */
+function campaignDay({ shortBuilt = true, srt = true, entry = {} } = {}) {
+	const d = project()
+	put(d, 'emaki.config.json', { storyUrl: 'https://site.example/articles/{slug}', campaign: 'films/campaign', layout: { shortFilm: 'short-{slug}' } })
+	put(d, 'content/stories/index.json', [{ slug: 'demo', publish_date: '2026-11-16', tags: ['data-quality'], video: 'short', ...entry }])
+	put(d, 'films/campaign/days/day-01-demo.md', DAY)
+	put(d, 'content/films/short-demo/film.json', { title: 'Demo Short', scenes: [{ id: 'beat-1', dur: 6 }, { id: 'close', dur: 6 }] })
+	if (shortBuilt) {
+		put(d, 'production/short-demo/en/out/short-demo-en-9x16.mp4', Buffer.from('SHORT'.repeat(64)))
+		put(d, 'production/short-demo/en/render/short-demo-en-cover-9x16.jpg', Buffer.from('SCOVER'))
+		if (srt) put(d, 'production/short-demo/en/out/short-demo-en.srt', '1\n00:00:00,500 --> 00:00:01,000\nWhere\n')
+	}
+	return d
+}
+const SHORT_TITLE = 'Your database deserves version control too #DBD #shorts'
+const SHORT_DESC = "Code lives in git. The schema often lives in someone's head.\n\nRead the full explainer: https://site.example/articles/demo\n#database #postgres"
+
+describe('publish youtube: a campaign day is a Short', () => {
+	it('--dry-run says it is a Short and names the Short film\'s 9:16 video; no thumbnail (YouTube takes none for a Short)', async () => {
+		const d = campaignDay(), fetch = ytApi(), log = logger()
+		expect(await publish(load(d), 'youtube', 'demo', { dryRun: true, env: {}, fetch, log })).toEqual({ dryRun: true })
+		expect(fetch.calls).toEqual([])
+		expect(log.lines).toEqual([
+			`YouTube Short · ${SHORT_TITLE} · privacy unlisted`,
+			'  video:   short-demo-en-9x16.mp4 (0 KB)',
+			`  desc:    ${SHORT_DESC.length} chars`,
+			'  tags:    database, postgres',
+			'  captions: short-demo-en.srt',
+			'  thumb:   none (a Short takes no custom thumbnail)',
+			'dry run: nothing posted'
+		])
+		expect(index(d).youtube).toBeUndefined()
+	})
+
+	it('uploads the Short film\'s 9:16 video with the day script\'s text and captions, then records the /shorts/ link', async () => {
+		const d = campaignDay(), fetch = ytApi(), log = logger()
+		expect(await publish(load(d), 'youtube', 'demo', { env: ENV, fetch, log })).toMatchObject({ id: 'vid123', url: 'https://www.youtube.com/shorts/vid123' })
+		expect(lines(fetch)).toEqual([
+			'POST https://oauth2.googleapis.com/token',
+			'POST https://www.googleapis.com/upload/youtube/v3/videos',
+			'PUT https://upload.example/s1',
+			'POST https://www.googleapis.com/upload/youtube/v3/captions'
+		])
+		const meta = JSON.parse(fetch.calls[1].body)
+		expect(meta.snippet).toMatchObject({ title: SHORT_TITLE, description: SHORT_DESC, tags: ['database', 'postgres'] })
+		expect(Buffer.compare(fetch.calls[2].body, readFileSync(join(d, 'production/short-demo/en/out/short-demo-en-9x16.mp4')))).toBe(0)
+		expect(fetch.calls[3].body.toString()).toContain('Where')
+		expect(index(d)).toMatchObject({ youtube: 'vid123', social: { youtube: 'https://www.youtube.com/shorts/vid123' } })
+		expect(log.text()).toMatch(/posted: https:\/\/www\.youtube\.com\/shorts\/vid123\nrecorded in content\/stories\/index\.json/)
+	})
+
+	it('without the Short film\'s captions it posts without them', async () => {
+		const fetch = ytApi(), log = logger()
+		await publish(load(campaignDay({ srt: false })), 'youtube', 'demo', { env: ENV, fetch, log })
+		expect(fetch.calls.some((c) => /captions|thumbnails/.test(c.url))).toBe(false)
+		expect(log.lines).toContain('  captions: none (continues without)')
+	})
+
+	it('a day without a Short film of its own posts the same-slug film\'s 9:16 video', async () => {
+		const d = project(), log = logger()
+		put(d, 'films/campaign/days/day-01-demo.md', DAY)
+		await publish(load(d), 'youtube', 'demo', { dryRun: true, env: {}, log })
+		expect(log.lines.slice(0, 2)).toEqual([`YouTube Short · ${SHORT_TITLE} · privacy unlisted`, '  video:   demo-en-9x16.mp4 (0 KB)'])
+	})
+
+	it('without the built Short it names the 9:16 file and the commands that build it', async () => {
+		const fetch = ytApi()
+		await expect(publish(load(campaignDay({ shortBuilt: false })), 'youtube', 'demo', { dryRun: true, env: {}, fetch, log: logger() }))
+			.rejects.toThrow('demo: no built 9:16 Short (production/short-demo/en/out/short-demo-en-9x16.mp4); run `emaki render short-demo --o portrait` and `emaki build short-demo` first')
+		expect(fetch.calls).toEqual([])
+	})
+
+	it('--update refreshes the Short\'s title, description, tags and captions; never a thumbnail', async () => {
+		const d = campaignDay({ entry: { youtube: 'vid9' } })
+		const dry = logger()
+		await publish(load(d), 'youtube', 'demo', { update: 'vid9', dryRun: true, env: {}, log: dry })
+		expect(dry.lines).toEqual([
+			`YouTube Short update · ${SHORT_TITLE} · https://www.youtube.com/shorts/vid9`,
+			`  title:   (remote) → ${JSON.stringify(SHORT_TITLE)}`,
+			`  desc:    prepend, ${SHORT_DESC.length} chars`,
+			'  tags:    database, postgres',
+			'  captions: replace uploaded tracks with short-demo-en.srt',
+			'  thumb:   skipped (a Short takes no custom thumbnail)',
+			'dry run: nothing changed'
+		])
+		const fetch = ytApi({ remote: { title: 'Old', description: 'Their notes.', tags: [], categoryId: '28' } })
+		expect(await publish(load(d), 'youtube', 'demo', { update: 'vid9', env: ENV, fetch, log: logger() })).toEqual({ id: 'vid9', updated: true })
+		expect(fetch.calls.some((c) => c.url.includes('uploadType=resumable') || c.url.includes('thumbnails'))).toBe(false)
+		const putMeta = JSON.parse(fetch.calls.find((c) => c.method === 'PUT').body)
+		expect(putMeta).toMatchObject({ id: 'vid9', snippet: { title: SHORT_TITLE, tags: ['database', 'postgres'] } })
+		expect(putMeta.snippet.description).toBe(`${SHORT_DESC}\n\n---\n\nTheir notes.\n`)
+		expect(fetch.calls.some((c) => c.url.includes('/captions?part=snippet') && c.method === 'POST')).toBe(true)
+		expect(index(d)).toMatchObject({ youtube: 'vid9', social: { youtube: 'https://www.youtube.com/shorts/vid9' } })
 	})
 })
 
