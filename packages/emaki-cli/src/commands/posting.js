@@ -44,7 +44,7 @@ export function postingCommands(prog) {
 		}))
 
 	prog.command('publish <channel> [slug]')
-		.describe('Post a finished film straight to youtube or instagram and record the link (YT_* / IG_* keys).')
+		.describe('Post a finished film straight to youtube or instagram and record the link (YT_* / IG_* keys). A campaign day goes to YouTube as a Short.')
 		.option('--locale', 'Locale (default: the site default)')
 		.option('--privacy', 'YouTube: public | unlisted | private', 'unlisted')
 		.option('--update', 'YouTube: refresh this uploaded video id in place (no re-upload)')

@@ -24,7 +24,9 @@ metadata:
 4. **Straight to a platform** (no desk; only when the owner asks): `emaki publish youtube|instagram --verify` (names
    the account), `emaki publish <channel> <slug> --dry-run`, show the owner the output, then run it without
    `--dry-run`. YouTube stays `--privacy unlisted` until the owner says public; a film already on YouTube is refreshed
-   with `--update <id>`, never uploaded twice. The link goes into `content/stories/index.json`.
+   with `--update <id>`, never uploaded twice. A campaign day goes up as a Short (the Short film's 9:16 video, built
+   with `emaki render <short-film> --o portrait` and `emaki build <short-film>`, and the day script's YouTube text).
+   The link goes into `content/stories/index.json`.
 5. **Campaign** (only if in scope): follow `modules/campaign/README.md`: plan the calendar with the owner, write day
    scripts in batches for approval, `emaki campaign shortfilm <slug>` for each day's Short, build it with
    `story-build` and `story-media` (`--o portrait`), `emaki carousel <slug>`, then `emaki stage <slug>`.
