@@ -20,7 +20,7 @@ at 100% for `packages/*/src`.
       order; verify the spec's wire (1404, 719) and tag ([640, 368, 120, 36]) examples
 - [x] 2.2 Report unresolvable references (unknown id, id without a box, unknown side) and anchor cycles; verify each
       error names the component and the reference
-- [ ] 2.3 Call `resolveScene` in `mountJsonScene` after localisation; verify in `mount.spec.ts` that a referenced wire
+- [x] 2.3 Call `resolveScene` in `mountJsonScene` after localisation; verify in `mount.spec.ts` that a referenced wire
       mounts with the resolved path `d`
 
 ## 3. One portrait mapping

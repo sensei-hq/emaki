@@ -99,6 +99,9 @@ function parseEnd(ref: string): { id: string; side: Side } | string {
 /** The spec with every reference ("id@side" wire ends, anchors) replaced by numbers, and what could not resolve.
  *  Anchors resolve in dependency order (a cycle is an error); a wire end may name any component with a box. */
 export function resolveScene<T extends SceneSpec>(raw: T): { spec: T; errors: string[] } {
+  // Most scenes name nothing: they come back as they are (the evaluator validates on every frame).
+  const refers = ({ c }: Entry) => ('anchor' in c && c.anchor) || (c.type === 'wire' && (typeof c.a === 'string' || typeof c.b === 'string'));
+  if (!entries(raw.components).some(refers)) return { spec: raw, errors: [] };
   const spec = JSON.parse(JSON.stringify(raw)) as T;
   const all = entries(spec.components);
   const byId = new Map(all.map((e) => [e.c.id, e]));

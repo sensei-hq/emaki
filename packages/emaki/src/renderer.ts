@@ -3,7 +3,7 @@
 // components' markup in components.ts. Text is localised before mounting (localizeScene): {{key}} placeholders are
 // filled from the film's strings for the active locale.
 import { COMPONENT_TYPES, layoutComponents } from './components.js';
-import { declaredIssues } from './geometry.js';
+import { declaredIssues, resolveScene } from './geometry.js';
 import { ENDS, FRAMES, after, perEffect, tween, type EffectContext, type FrameOp } from './effects.js';
 import type { ComponentSpec, LocalizedSceneSpec, SceneSpec, TrackSpec } from './scene-schema.js';
 
@@ -47,7 +47,7 @@ export function validateScene(spec: SceneSpec): string[] {
   spec.tracks.forEach((tr, i) => {
     if (tr.kind === 'effect' && !EFFECTS.has(tr.effect)) issues.push(`track ${i}: unknown effect '${(tr as { effect: string }).effect}'`);
   });
-  return issues;
+  return [...issues, ...resolveScene(spec).errors];
 }
 
 /** Throws the spec's authoring errors, all of them in one message. */
@@ -126,8 +126,10 @@ function applyOp(host: HTMLElement, o: FrameOp) {
  *  `strings` fills {{key}} placeholders; `locale` picks the spec's per-locale CSS and number format; `dir` sets the
  *  text direction (rtl languages). */
 export function mountJsonScene(host: HTMLElement, raw: LocalizedSceneSpec, opts: { W: number; H: number; locale?: string; strings?: Record<string, string>; dir?: 'ltr' | 'rtl' }) {
-  const spec = opts.strings ? localizeScene(raw, opts.strings) : raw;
-  assertValid(spec);
+  const localized = opts.strings ? localizeScene(raw, opts.strings) : raw;
+  assertValid(localized);
+  // References ("id@side", anchors) become numbers once, after the strings are in.
+  const { spec } = resolveScene(localized);
   host.innerHTML = '';
   const laid = layoutComponents(spec.components);
   const ground = document.createElement('div');
