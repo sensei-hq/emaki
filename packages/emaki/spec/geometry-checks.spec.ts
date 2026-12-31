@@ -99,3 +99,58 @@ describe('overlap', () => {
     expect(rule(ps, 'overlap').map((p) => p.t)).toEqual([1.5]);
   });
 });
+
+describe('series', () => {
+  const card = (id: string, x: number, y = 100, w = 200) => text(id, [x, y, w, 100], { series: 'packs' });
+
+  it('reports uneven gaps, naming the series and where', () => {
+    expect(rule(checkSceneGeometry(scene([card('c1', 0), card('c2', 224), card('c3', 448), card('c4', 679)])), 'series')).toEqual([
+      { rule: 'series', level: 'problem', orientation: 'landscape', t: 0, ids: ['c1', 'c2', 'c3', 'c4'], detail: 'series packs: gaps 24, 24, 31 px (uneven: c3 → c4)' },
+    ]);
+  });
+
+  it('reports sizes that differ, and orders a column by y whatever the scene order', () => {
+    const ps = checkSceneGeometry(scene([card('b', 100, 300), card('a', 100, 100, 210), card('c', 100, 500)]));
+    expect(rule(ps, 'series').map((p) => p.detail)).toEqual(['series packs: sizes differ: a 210 × 100, b 200 × 100, c 200 × 100']);
+    expect(rule(ps, 'series')[0].ids).toEqual(['a', 'b', 'c']);
+  });
+
+  it('accepts one size and even gaps within 1 px, and a series of one', () => {
+    expect(rule(checkSceneGeometry(scene([card('c1', 0), card('c2', 224), card('c3', 448.6), text('solo', [0, 600, 10, 10], { series: 'one' })])), 'series')).toEqual([]);
+  });
+});
+
+describe('order of appearance', () => {
+  const card = text('card', [600, 400, 300, 200]);
+  const wire: ComponentSpec = { type: 'wire', id: 'w', a: [100, 500], c: [400, 500], b: 'card@left' };
+
+  it('reports a wire drawn before the box it points at, with both times', () => {
+    const ps = checkSceneGeometry(scene([card, wire], [
+      { kind: 'effect', effect: 'draw', target: '.w', t0: 1.2, t1: 2 },
+      { kind: 'effect', effect: 'fade', target: '.card', t0: 1.6 },
+    ]));
+    expect(rule(ps, 'order')).toEqual([
+      { rule: 'order', level: 'problem', orientation: 'landscape', t: 1.2, ids: ['w', 'card'], detail: 'w shows at 1.2 s, before card (1.6 s)' },
+    ]);
+  });
+
+  it('reports an anchored component shown before its target, or a target that never shows', () => {
+    const tag = text('tag', [0, 0, 50, 20], { anchor: { to: 'card', side: 'top', gap: 4 } });
+    const ps = checkSceneGeometry(scene([card, tag, text('ghost', [0, 900, 10, 10]), { type: 'wire', id: 'v', a: 'ghost@top', c: [0, 0], b: [5, 5] }], [
+      { kind: 'tween', target: '.tag', prop: 'opacity', count: 1, stagger: 0, from: 0, to: 1, t0: 0.5, t1: 1, easing: 'linear' },
+      { kind: 'effect', effect: 'pop', target: '.card', t0: 1 },
+      { kind: 'tween', target: '.ghost', prop: 'opacity', from: 0, to: 0, t0: 0, t1: 1, easing: 'linear' },
+    ]));
+    expect(rule(ps, 'order').map((p) => p.detail)).toEqual(['tag shows at 0.5 s, before card (1 s)', 'v shows at 0 s, before ghost (never shown)']);
+  });
+
+  it('accepts what shows with or after its target', () => {
+    const ps = checkSceneGeometry(scene([card, wire], [
+      { kind: 'effect', effect: 'fade', target: '.card', t0: 1 },
+      { kind: 'effect', effect: 'draw', target: '.w', t0: 1, t1: 2 },
+      { kind: 'effect', effect: 'swap', target: '.card', indices: [0], at: 3, style: { opacity: '1' } },
+      { kind: 'effect', effect: 'growBars', target: '.chart', count: 1, t0s: [0.2], dur: 1, easing: 'eo', base: 10, hs: [5], bs: [0] },
+    ]));
+    expect(rule(ps, 'order')).toEqual([]);
+  });
+});
