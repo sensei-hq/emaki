@@ -1,7 +1,8 @@
 // emaki validate runs the geometry checks (scene-geometry) on every JSON scene: one line per problem with the film,
 // scene, orientation, ids and numbers; JavaScript scenes are noted as not checked; text fit in every locale when the
 // project's fonts can be measured.
-import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -40,8 +41,8 @@ describe('validate: geometry', () => {
 		expect(validate(project(d), SLUG).problems).toBe(0)
 		writeFileSync(join(d, 'emaki.config.json'), JSON.stringify({ geometry: { margin: 24 } }))
 		expect(validate(project(d), SLUG).lines.join('\n')).toMatch(/left edge 20 px from the frame \(needs 24\)/)
-		save('film.json', { ...json('film.json'), geometry: { margin: 18 } })
-		expect(validate(project(d), SLUG).lines.join('\n')).toMatch(/left edge 20 px from the frame \(needs 18\)/)
+		save('film.json', { ...json('film.json'), geometry: { margin: 22 } })
+		expect(validate(project(d), SLUG).lines.join('\n')).toMatch(/left edge 20 px from the frame \(needs 22\)/)
 	})
 
 	it('checks text fit in every locale with a measure, and notes it is skipped without one', () => {
@@ -50,12 +51,15 @@ describe('validate: geometry', () => {
 			const f = `strings/${loc}.json`
 			save(f, { ...json(f), 'hook.btn': word })
 		}
-		expect(validate(project(d), SLUG).lines).toContain(`film ${SLUG}: scene hook: (info) landscape text-fit at 6.5 s: text fit skipped: no font files configured`)
+		expect(validate(project(d), SLUG).lines).toContain(`film ${SLUG}: scene hook: (info) landscape text-fit at 4.2 s: text fit skipped: no font files configured`)
 		const measure = (s, f) => s.length * f.size * 0.5
 		const r = validate(project(d), SLUG, { measure })
 		expect(r.lines.filter((l) => l.includes('text-fit'))).toEqual([
-			`film ${SLUG}: scene hook: es: landscape text-fit (btn) at 6.5 s: "Compartir ahora mismo con todos" is 310 px wide at 20 px Inter 400; the box holds 200 px`
+			`film ${SLUG}: scene hook: es: landscape text-fit (btn) at 4.2 s: "Compartir ahora mismo con tod…" is 310 px wide at 20 px Inter 400; the box holds 200 px`
 		])
+		// A locale without its strings is measured with the placeholders it would show.
+		unlinkSync(join(dir, 'strings/es.json'))
+		expect(validate(project(d), SLUG, { measure }).lines.filter((l) => l.includes('text-fit'))).toEqual([])
 	})
 
 	it('reports a scene the checks cannot read', () => {
@@ -63,5 +67,20 @@ describe('validate: geometry', () => {
 		expect(validate(project(d), SLUG).lines).toContain(`film ${SLUG}: scene hook: landscape reference (w) at 0 s: component w: end a 'ghost@left': no component 'ghost'`)
 		addTo('pair', { type: 'logo', id: 'l', name: 'nope', x: 0, y: 0, size: 10 })
 		expect(validate(project(d), SLUG).lines).toContain(`film ${SLUG}: scene pair: geometry: unknown logo 'nope': call registerLogo('nope', svgText) first`)
+	})
+})
+
+describe('emaki validate', () => {
+	const CLI = join(import.meta.dirname, '..', 'src', 'index.js')
+	const emaki = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: d, encoding: 'utf-8' })
+
+	it('measures text with the project\'s fonts and exits 1 on a geometry problem', () => {
+		cpSync(join(import.meta.dirname, 'fixtures/fonts/Inter-600-latin.woff2'), join(d, 'inter.woff2'))
+		const cfg = JSON.parse(readFileSync(join(d, 'emaki.config.json'), 'utf-8'))
+		writeFileSync(join(d, 'emaki.config.json'), JSON.stringify({ ...cfg, fonts: [{ family: 'Inter', weight: 600, file: 'inter.woff2' }] }))
+		addTo('hook', { type: 'text', id: 'btn', text: 'Share', box: [800, 400, 120, 58], font: { family: 'Inter', weight: 600, size: 26, wrap: false }, pad: [14, 30] })
+		const r = emaki('validate', SLUG)
+		expect(r.stdout).toContain(`film ${SLUG}: scene hook: landscape text-fit (btn) at 4.2 s: "Share" is 72.9 px wide at 26 px Inter 600; the box holds 60 px`)
+		expect(r.status).toBe(1)
 	})
 })
