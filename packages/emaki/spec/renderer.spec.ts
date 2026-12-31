@@ -96,6 +96,33 @@ describe('renderer', () => {
     ).toEqual(["track 0: unknown effect 'explode'"]);
     expect(() => evaluateScene({ components: [], tracks: [] }, 0)).toThrow(/no components/);
   });
+
+  it('accepts declared geometry and rejects malformed boxes and anchors', () => {
+    const ok: SceneSpec = {
+      components: [
+        { type: 'text', id: 'btn', text: 'Share', box: [1270, 690, 134, 58], series: 'row', layer: 'ui' },
+        { type: 'text', id: 'tag', text: 'new', box: [0, 0, 60, 30], anchor: { to: 'btn', side: 'top', gap: 4 }, portraitBox: [40, 1600, 60, 30] },
+        { type: 'box', id: 'card', box: [100, 100, 400, 300], children: [{ type: 'text', id: 'in', text: 'x', box: [10, 10, 50, 20] }] },
+        { type: 'raw', id: 'r', html: '<i></i>', box: [0, 0, 1, 1] },
+        { type: 'head', id: 'h', line: 'A line', box: [0, 0, 600, 200] },
+        { type: 'checks', id: 'c', items: ['a'], box: [0, 0, 300, 100] },
+        { type: 'node', id: 'n', kind: 'ring', x: 10, y: 10, layer: 'ui', series: 'tiles' },
+      ],
+      tracks: [],
+    };
+    expect(validateScene(ok)).toEqual([]);
+    const bad = (extra: object) => validateScene({ components: [{ type: 'text', id: 'x', text: '', ...extra } as ComponentSpec], tracks: [] });
+    expect(bad({ box: [1, 2, 3] })).toEqual(['component x: box must be [x, y, w, h] in numbers']);
+    expect(bad({ box: [1, 2, 'a', 4] })).toEqual(['component x: box must be [x, y, w, h] in numbers']);
+    expect(bad({ box: [1, 2, -3, 4] })).toEqual(['component x: box has a negative size']);
+    expect(bad({ portraitBox: [0, 0, 1, -1] })).toEqual(['component x: portraitBox has a negative size']);
+    expect(bad({ portraitBox: 'big' })).toEqual(['component x: portraitBox must be [x, y, w, h] in numbers']);
+    expect(bad({ anchor: { to: 'y', side: 'top' } })).toEqual(['component x: an anchor needs a box (its size)']);
+    expect(bad({ box: [0, 0, 1, 1], anchor: { to: 'x', side: 'middle' } })).toContain("component x: anchor side 'middle' is not one of left, right, top, bottom, center");
+    // Nested components are checked too.
+    expect(validateScene({ components: [{ type: 'box', id: 'b', children: [{ type: 'text', id: 'k', text: '', box: [0, 0, -1, 0] }] }], tracks: [] }))
+      .toEqual(['component k: box has a negative size']);
+  });
 });
 
 describe('component catalog', () => {

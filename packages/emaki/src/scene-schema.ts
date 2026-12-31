@@ -5,20 +5,34 @@ export type EasingName = 'linear' | 'eo' | 'ei' | 'eio' | 'eoq' | 'eox' | 'eob' 
 
 /** The dot-grid board (W.board). */
 export interface BoardSpec { type: 'board'; id: string }
-/** Where an HTML component sits: in the camera (scaled by push) or on the ground beside it. */
-export type Placed = { at?: 'cam' | 'ground' };
+/** A box in stage pixels: [left, top, width, height] (border-box). */
+export type Box = [number, number, number, number];
+/** A side of a box: its edge midpoints, or its centre. */
+export type Side = 'left' | 'right' | 'top' | 'bottom' | 'center';
+/** Places a component beside another one's box: on `side`, `gap` px away, centred along it. */
+export interface Anchor { to: string; side: Side; gap?: number }
+/** What a component may declare for the geometry checks (scene-geometry): which boxes belong to one series (equal size,
+ *  even gaps) and which may overlap (the same layer). */
+export interface Grouped { series?: string; layer?: string }
+/** The geometry an HTML component may declare. A box is its layout (position and size), not an annotation; an anchor
+ *  places that box beside another component's; portraitBox is its layout when hoisted out of the portrait crop. */
+export interface Declared extends Grouped { box?: Box; portraitBox?: Box; anchor?: Anchor }
+/** Where an HTML component sits: in the camera (scaled by push) or on the ground beside it, and its declared geometry. */
+export type Placed = { at?: 'cam' | 'ground' } & Declared;
+/** A point, or a side of a component's box as "id@side" (resolved to a point before mounting). */
+export type WireEnd = [number, number] | string;
 /** A heading block: eyebrow, line, sub (W.head). The mount pre-splits the line into word spans. */
 export interface HeadSpec extends Placed { type: 'head'; id: string; eyebrow?: string; line: string; sub?: string; style?: string }
 /** An assistant tile with a glyph (W.node), centred on (x, y) when given. */
-export interface NodeSpec { type: 'node'; id: string; kind: string; tone?: string; size?: number; x?: number; y?: number }
+export interface NodeSpec extends Grouped { type: 'node'; id: string; kind: string; tone?: string; size?: number; x?: number; y?: number }
 /** A quadratic wire from a to b bending through c (W.wire). */
-export interface WireSpec { type: 'wire'; id: string; a: [number, number]; c: [number, number]; b: [number, number]; color?: string }
+export interface WireSpec { type: 'wire'; id: string; a: WireEnd; c: [number, number]; b: WireEnd; color?: string }
 /** A ticked list (W.checks). */
 export interface ChecksSpec extends Placed { type: 'checks'; id: string; items: string[]; style?: string }
 /** Code lines as rounded bars (W.bars): rows of [indent, width, tone]. */
-export interface BarsSpec { type: 'bars'; id: string; x: number; y: number; rows: [number, number, string][]; gap?: number; h?: number }
+export interface BarsSpec extends Grouped { type: 'bars'; id: string; x: number; y: number; rows: [number, number, string][]; gap?: number; h?: number }
 /** A product mark from motion/logos (W.logo), centred on (x, y). */
-export interface LogoSpec { type: 'logo'; id: string; name: string; x: number; y: number; size: number }
+export interface LogoSpec extends Grouped { type: 'logo'; id: string; name: string; x: number; y: number; size: number }
 /** A positioned group of SVG children. */
 export interface GroupSpec { type: 'group'; id: string; style?: string; children: ComponentSpec[] }
 /** Bespoke SVG shapes the catalog does not cover yet. */

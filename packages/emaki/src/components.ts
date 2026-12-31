@@ -97,7 +97,8 @@ type ComponentOf<T extends ComponentSpec['type']> = Extract<ComponentSpec, { typ
 const RENDER: { [T in ComponentSpec['type']]: (c: ComponentOf<T>) => Layers } = {
   board: (c) => svg(board(c.id)),
   node: (c) => svg(c.x !== undefined && c.y !== undefined ? `<g class="${c.id}-pos" transform="translate(${c.x} ${c.y})">${node(c)}</g>` : node(c)),
-  wire: (c) => svg(wire(c.id, c.a, c.c, c.b, c.color)),
+  // Ends given as "id@side" are resolved to points (resolveScene) before anything is drawn.
+  wire: (c) => svg(wire(c.id, c.a as [number, number], c.c, c.b as [number, number], c.color)),
   bars: (c) => svg(bars(c)),
   logo: (c) => svg(logo(c)),
   head: (c) => html(head(c)),
