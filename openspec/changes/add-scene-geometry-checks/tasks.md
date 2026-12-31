@@ -72,7 +72,10 @@ at 100% for `packages/*/src`.
 
 ## 7. Integration
 
-- [ ] 7.1 Run `bun run check`, `bun run coverage` (100%) and `bun run test:browser`; verify all green
+- [x] 7.1 Run `bun run check`, `bun run coverage` (100%) and `bun run test:browser`; verify all green
+      (check 1015 passed; coverage 100% after moving the in-page functions to parity-page.js — a jsdom spec importing
+      show-page.js added a second transform of it that never ran; browser 40 ✓ incl. render parity; site check, test,
+      build green.)
 - [ ] 7.2 Against the sensei-hq website checkout, port team-learning-dojo's `share` scene (a JS scene, one of the four
       in website#60) to JSON with declared boxes and the wire's hard-coded start, run `emaki validate` and `--render`;
       verify the pure checks report the share-wire near miss, then pass once the wire end is `share-btn@right`

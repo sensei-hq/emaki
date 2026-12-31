@@ -2,7 +2,7 @@
 // The two functions render parity runs inside the page, on a DOM whose layout is stubbed (jsdom has none): readBoxes
 // sums offsets up to the stage across positioned ancestors and their borders, through the show's shadow root.
 import { describe, expect, it, vi } from 'vitest'
-import { loadFonts, readBoxes } from '../src/parity.js'
+import { loadFonts, readBoxes } from '../src/parity-page.js'
 
 const layout = (el, { left = 0, top = 0, width = 0, height = 0, parent = null, border = 0 }) => {
 	for (const [k, v] of Object.entries({ offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height, offsetParent: parent, clientLeft: border, clientTop: border }))

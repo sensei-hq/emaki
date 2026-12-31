@@ -2,19 +2,16 @@
 // where it renders (1 px). The browser here is a stand-in that answers with the boxes a test gives it; the real
 // Chromium run is the example app's browser check (examples/svelte/browser.mjs).
 import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { init, project } from '../src/api.js'
 import { loadFonts, readBoxes, renderParity } from '../src/parity.js'
 
-// Without a browser or site given, render parity opens the project's own: here those are the stand-ins of `fake`.
-const opened = vi.hoisted(() => ({ browser: null, site: null, url: undefined }))
-vi.mock('../src/show-page.js', async (importOriginal) => ({
-	...(await importOriginal()),
-	chromium: async () => ({ launch: async () => opened.browser }),
-	openSite: async (_p, url) => { opened.url = url; return opened.site }
-}))
+// Without a browser given, render parity launches Chromium through Playwright: here that hands back the stand-in.
+const opened = vi.hoisted(() => ({ browser: null }))
+vi.mock('playwright', () => ({ chromium: { launch: async () => opened.browser } }))
 
 const SLUG = 'measure-the-right-work'
 let d, dir
@@ -108,12 +105,20 @@ describe('render parity', () => {
 		expect(again.log.fonts).toEqual([[]])
 	})
 
-	it('opens the project\'s site (or the url given) and Chromium when none is given', async () => {
+	it('opens the site at the url given, and Chromium, when none is given', async () => {
 		addTo('hook', { type: 'text', id: 'tag', text: 'x', box: [800, 500, 100, 40] })
-		const { browser, site, log } = fake({ landscape: { tag: [800, 500, 100, 40] } })
-		Object.assign(opened, { browser, site })
-		expect(await renderParity(project(d), SLUG, { url: 'http://localhost:9' })).toEqual([])
-		expect([opened.url, log.urls.length, log.closed]).toEqual(['http://localhost:9', 1, true])
+		const { browser, log } = fake({ landscape: { tag: [800, 500, 100, 40] } })
+		opened.browser = browser
+		const server = createServer((_q, r) => r.end('ok'))
+		await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
+		const url = `http://127.0.0.1:${server.address().port}`
+		try {
+			expect(await renderParity(project(d), SLUG, { url })).toEqual([])
+		} finally {
+			server.close()
+		}
+		expect(log.urls[0]).toMatch(new RegExp(`^${url}/`))
+		expect(log.closed).toBe(true)
 	})
 
 	it('has nothing to open for a film that declares no boxes', async () => {
