@@ -82,7 +82,7 @@ interface Entry { c: ComponentSpec; parent?: ComponentSpec; inGroup: boolean }
 function entries(cs: ComponentSpec[], parent?: ComponentSpec, inGroup = false, out: Entry[] = []): Entry[] {
   for (const c of cs) {
     out.push({ c, parent, inGroup });
-    if (c.type === 'box') entries(c.children as ComponentSpec[], c.box || c.anchor ? c : parent, inGroup, out);
+    if (c.type === 'box') entries(c.children as ComponentSpec[], c.box ? c : parent, inGroup, out);
     if (c.type === 'group') entries(c.children, parent, true, out);
   }
   return out;
@@ -113,7 +113,7 @@ export function resolveScene<T extends SceneSpec>(raw: T): { spec: T; errors: st
     let box: Box | undefined | null = null;
     if (origin === null) box = null;
     else if (inGroup) box = undefined;
-    else if ('anchor' in c && c.anchor && c.box) {
+    else if ('anchor' in c && c.anchor && c.box && SIDES.includes(c.anchor.side)) {
       if (trail.includes(id)) {
         errors.push(`component ${trail[0]}: anchor cycle ${[...trail.slice(trail.indexOf(id)), id].join(' → ')}`);
         return null;
