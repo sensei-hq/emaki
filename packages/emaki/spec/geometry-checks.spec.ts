@@ -165,3 +165,25 @@ describe('order inside boxes and groups', () => {
     expect(rule(ps, 'order').map((p) => p.ids)).toEqual([['tag', 'card']]);
   });
 });
+
+describe('checkSceneGeometry', () => {
+  it('is exported with the pieces it is built from', async () => {
+    const api = await import('../src/index.js');
+    for (const name of ['checkSceneGeometry', 'resolveScene', 'portraitTransform', 'toPortrait', 'boxOf', 'sceneBoxes', 'frameAt', 'checkedTimes'])
+      expect(typeof (api as Record<string, unknown>)[name]).toBe('function');
+  });
+
+  it('reports a scene that does not validate instead of checking it, references by component', () => {
+    expect(checkSceneGeometry(scene([{ type: 'wire', id: 'w', a: 'ghost@left', c: [0, 0], b: [1, 1] }, { type: 'teleport', id: 'x' } as never]))).toEqual([
+      { rule: 'scene', level: 'problem', orientation: 'landscape', t: 0, ids: ['x'], detail: "component x: unknown type 'teleport'" },
+      { rule: 'reference', level: 'problem', orientation: 'landscape', t: 0, ids: ['w'], detail: "component w: end a 'ghost@left': no component 'ghost'" },
+    ]);
+    expect(checkSceneGeometry({ components: [], tracks: [] })).toEqual([
+      { rule: 'scene', level: 'problem', orientation: 'landscape', t: 0, ids: [], detail: 'no components' },
+    ]);
+  });
+
+  it('a wire with no box in the scene to aim at has no near miss', () => {
+    expect(checkSceneGeometry(scene([{ type: 'wire', id: 'w', a: [0, 500], c: [1, 1], b: [9, 9] }]))).toEqual([]);
+  });
+});
