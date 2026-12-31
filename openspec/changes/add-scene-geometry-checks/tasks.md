@@ -16,7 +16,7 @@ at 100% for `packages/*/src`.
 
 ## 2. Reference resolution
 
-- [ ] 2.1 Implement `resolveScene(spec)`: `"id@side"` wire ends and `anchor` placements to numbers, in dependency
+- [x] 2.1 Implement `resolveScene(spec)`: `"id@side"` wire ends and `anchor` placements to numbers, in dependency
       order; verify the spec's wire (1404, 719) and tag ([640, 368, 120, 36]) examples
 - [ ] 2.2 Report unresolvable references (unknown id, id without a box, unknown side) and anchor cycles; verify each
       error names the component and the reference
