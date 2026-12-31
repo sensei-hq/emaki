@@ -67,10 +67,15 @@ function nearMiss({ raw, spec, comps }: Context): GeometryProblem[] {
   const at = { orientation: 'landscape' as const, t: motionEnd(spec) };
   return raw.components.flatMap((w) => (w.type !== 'wire' ? [] : (['a', 'b'] as const).flatMap((end) => {
     const p = w[end];
-    if (typeof p === 'string' || !boxes.length) return [];
-    const [id, near] = boxes.map(([id, b]) => [id, offBox(p, b)] as const).reduce((m, x) => (x[1].d < m[1].d ? x : m));
-    if (near.d <= ON_EDGE || near.d > NEAR) return [];
-    return [problem('near-miss', at, [w.id, id], `end ${end} stops ${px(near.d)} px short of ${id}'s ${near.edge} edge`)];
+    if (typeof p === 'string') return [];
+    // A box the end sits in that holds another box near the end (a card under its button) is not what it aims at.
+    const within = (a: Box, b: Box) => a !== b && a[0] >= b[0] && a[1] >= b[1] && a[0] + a[2] <= b[0] + b[2] && a[1] + a[3] <= b[1] + b[3];
+    const near = boxes.map(([id, b]) => ({ id, b, ...offBox(p, b) })).filter((x) => x.d <= NEAR);
+    const aimed = near.filter((x) => !near.some((y) => within(y.b, x.b)));
+    if (!aimed.length) return [];
+    const { id, d, edge } = aimed.reduce((m, x) => (x.d < m.d ? x : m));
+    if (d <= ON_EDGE) return [];
+    return [problem('near-miss', at, [w.id, id], `end ${end} stops ${px(d)} px short of ${id}'s ${edge} edge`)];
   })));
 }
 
