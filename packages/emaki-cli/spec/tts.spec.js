@@ -282,13 +282,13 @@ describe('Piper', () => {
 		expect(() => piper.check({ model })).not.toThrow()
 	})
 
-	it('reads the line on stdin, with the speaker and pace when set', async () => {
+	it('reads the line on stdin, with the speaker, pace and tuning when set', async () => {
 		const dst = take()
 		await piper.synth('First line.', dst, { model: 'v.onnx' })
-		await piper.synth('Second line.', dst, { model: 'v.onnx', speaker: 0, length_scale: 1.2 })
+		await piper.synth('Second line.', dst, { model: 'v.onnx', speaker: 0, length_scale: 1.2, noise_scale: 0.667, noise_w_scale: 0.9, sentence_silence: 0.4 })
 		const runs = t.ran().filter((l) => l.startsWith('piper '))
 		expect(runs[0]).toMatch(/^piper --model v\.onnx --output_file \S+raw\.wav$/)
-		expect(runs[1]).toMatch(/--output_file \S+raw\.wav --speaker 0 --length_scale 1\.2$/)
+		expect(runs[1]).toMatch(/--output_file \S+raw\.wav --speaker 0 --length_scale 1\.2 --noise_scale 0\.667 --noise_w_scale 0\.9 --sentence_silence 0\.4$/)
 		expect(t.stdin('piper')).toBe('Second line.')
 		expect(readFileSync(dst, 'utf-8')).toBe('FAKE\n')
 		expect(await piper.voices()).toEqual([expect.stringMatching(/^Piper voices are files/)])
