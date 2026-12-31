@@ -78,6 +78,9 @@ function besides([x, y, w, h]: Box, side: Side, gap: number, bw: number, bh: num
 
 interface Entry { c: ComponentSpec; parent?: ComponentSpec; inGroup: boolean }
 
+/** Every component of a scene, nested ones included, in document order. */
+export const flatComponents = (cs: ComponentSpec[]): ComponentSpec[] => entries(cs).map((e) => e.c);
+
 /** Every component with the nearest ancestor that declares a box (its containing block), and whether a group holds it. */
 function entries(cs: ComponentSpec[], parent?: ComponentSpec, inGroup = false, out: Entry[] = []): Entry[] {
   for (const c of cs) {

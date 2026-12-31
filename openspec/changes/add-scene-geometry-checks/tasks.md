@@ -38,7 +38,7 @@ at 100% for `packages/*/src`.
 - [x] 4.1 Frame evaluation: boxes with opacity, translate/scale from `evaluateScene` ops and the camera push at a
       time; checked times = each track's end plus `motionEnd`; rotate marks a box unchecked with a note; verify with a
       slide-in fixture that only the resting position is checked
-- [ ] 4.2 Rule: safe margin (default 16 px, configurable) in landscape and in portrait through `portraitTransform`,
+- [x] 4.2 Rule: safe margin (default 16 px, configurable) in landscape and in portrait through `portraitTransform`,
       hoisted components via `portraitBox` or a skip note; verify the spec's "clipped in portrait only" scenario
 - [ ] 4.3 Rule: near-miss wire ends (within 24 px, off the edge beyond 2 px + half stroke); verify the 12 px scenario
 - [ ] 4.4 Rule: overlap, except containment or a shared `layer`; verify overlap area is reported and both exceptions

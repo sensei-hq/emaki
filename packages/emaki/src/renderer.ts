@@ -3,7 +3,7 @@
 // components' markup in components.ts. Text is localised before mounting (localizeScene): {{key}} placeholders are
 // filled from the film's strings for the active locale.
 import { COMPONENT_TYPES, layoutComponents } from './components.js';
-import { declaredIssues, portraitTransform, resolveScene } from './geometry.js';
+import { declaredIssues, flatComponents, portraitTransform, resolveScene } from './geometry.js';
 import { ENDS, FRAMES, after, perEffect, tween, type EffectContext, type FrameOp } from './effects.js';
 import type { ComponentSpec, LocalizedSceneSpec, SceneSpec, TrackSpec } from './scene-schema.js';
 
@@ -86,9 +86,15 @@ function addStyle(host: HTMLElement, css: string | undefined) {
   host.appendChild(st);
 }
 
-// W.portrait (shared.js), ported to the mount host: lift hoisted words out, frame the crop band.
-function applyPortrait(host: HTMLElement, ground: HTMLElement, spec: NonNullable<SceneSpec['portrait']>, PW: number) {
+// W.portrait (shared.js), ported to the mount host: lift hoisted words out, frame the crop band. A hoisted component's
+// portraitBox is its layout on the portrait stage.
+function applyPortrait(host: HTMLElement, ground: HTMLElement, spec: NonNullable<SceneSpec['portrait']>, PW: number, cs: ComponentSpec[]) {
   const lifted = spec.hoist.flatMap((s) => [...ground.querySelectorAll(s)]);
+  const boxes = new Map(flatComponents(cs).flatMap((c) => ('portraitBox' in c && c.portraitBox ? [[c.id, c.portraitBox] as const] : [])));
+  for (const el of lifted) {
+    const b = [...el.classList].map((c) => boxes.get(c)).find(Boolean);
+    if (b) Object.assign((el as HTMLElement).style, { position: 'absolute', left: `${b[0]}px`, top: `${b[1]}px`, width: `${b[2]}px`, height: `${b[3]}px`, boxSizing: 'border-box' });
+  }
   const inner = document.createElement('div');
   inner.className = 'pt-inner';
   [...ground.children].forEach((el) => { if (!lifted.includes(el)) inner.appendChild(el); });
@@ -138,7 +144,7 @@ export function mountJsonScene(host: HTMLElement, raw: LocalizedSceneSpec, opts:
   ground.innerHTML = `<div class="cam json-cam">${laid.cam}</div>${laid.ground}`;
   host.appendChild(ground);
   addStyle(host, spec.css);
-  if (spec.portrait && opts.H > opts.W) applyPortrait(host, ground, spec.portrait, opts.W);
+  if (spec.portrait && opts.H > opts.W) applyPortrait(host, ground, spec.portrait, opts.W, spec.components);
   addStyle(host, localeCss(raw, opts.locale));
   if (opts.dir) host.setAttribute('dir', opts.dir);
   return {
