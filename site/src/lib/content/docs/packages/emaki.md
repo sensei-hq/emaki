@@ -42,7 +42,7 @@ them into sources. Paths are matched by their tail, so the content folder can be
 
 | Path | What |
 |---|---|
-| `@senseihq/emaki` | `setupMotion` (logo keys may be glob paths: `./logos/acme.svg` registers as `acme`), `useSource`, `loadFilm`, `listFilms`, `timeline`, `coverTime`, `warp`/`unwarp`; `mountScene`; `createShow` (the player controller: `poster`, `start`, `replay`, `restart`), `showKey` (its keys), `ticks` (progress), `mountPlayerChrome` (the standard toolbar: prev/play/next, ticks, count, CC, mute, voice, full screen, pop-out — voice and CC hide without voice lines; mute is the master, so the voice button dims while sound is off; `voiceToggle: false` drops the voice button; `icons` (including `voice`/`voiceOff`)/`renderTick` overrides; progress honors `--emk-accent`) and `installCapture` (the video contract); `sceneSound` (a figure's sound: its slice of the score plus its narration — `setVoice` cuts the take, `caption` reads its line), `narration` (a film's takes, in step with the picture); `voiceLines` (the voiceover script, one line per scene) and `descriptionFooter` (the player's description panel); `ScenePlayerState` + `attachScene` (a scene you drive); `evaluateScene`, `motionEnd` (when a scene's content settles, for `emaki fit`), `validateScene`, `localizeScene`, `sceneKeys`, `registerLogo`; i18n (`configureLocales`, `fallbackChain`, `negotiate`, `dirOf`, `t`, `formatDate`); content (`loadStory`, `listStories`, `today`); sound (`filmScore`, `playScore(ctx, dest, score, { from, to, at, end })`, `collectScore`); types |
+| `@senseihq/emaki` | `setupMotion` (logo keys may be glob paths: `./logos/acme.svg` registers as `acme`), `useSource`, `loadFilm`, `listFilms`, `timeline`, `coverTime`, `warp`/`unwarp`; `mountScene`; `createShow` (the player controller: `poster`, `start`, `replay`, `restart`), `showKey` (its keys), `ticks` (progress), `mountPlayerChrome` (the standard toolbar: prev/play/next, ticks, count, CC, mute, voice, full screen, pop-out — voice and CC hide without voice lines; mute is the master, so the voice button dims while sound is off; `voiceToggle: false` drops the voice button; `icons` (including `voice`/`voiceOff`)/`renderTick` overrides; progress honors `--emk-accent`) and `installCapture` (the video contract); `sceneSound` (a figure's sound: its slice of the score plus its narration — `setVoice` cuts the take, `caption` reads its line), `narration` (a film's takes, in step with the picture); `voiceLines` (the voiceover script, one line per scene) and `descriptionFooter` (the player's description panel); `ScenePlayerState` + `attachScene` (a scene you drive); `evaluateScene`, `motionEnd` (when a scene's content settles, for `emaki fit`), `validateScene`, `localizeScene`, `sceneKeys`, `registerLogo`; geometry (`checkSceneGeometry`, `resolveScene`, `portraitTransform`/`toPortrait`, `boxOf`/`sceneBoxes`, `frameAt`/`checkedTimes`; see Geometry below); i18n (`configureLocales`, `fallbackChain`, `negotiate`, `dirOf`, `t`, `formatDate`); content (`loadStory`, `listStories`, `today`); sound (`filmScore`, `playScore(ctx, dest, score, { from, to, at, end })`, `collectScore`); types |
 | `@senseihq/emaki/elements` | `defineMotionElements()`: `<motion-scene film scene layout locale mode voice>` and `<motion-show film locale layout mode description chrome playerhref voicetoggle>` web components, for plain HTML, Astro, Eleventy. The show renders the standard toolbar by default (`chrome="off"` keeps the bare stage; `playerhref` adds the pop-out link; `voicetoggle="off"` drops the voice button; `icons`/`renderTick` JS properties override glyphs/ticks); `description` opens the voiceover script under the player. The scene captions its voice line behind a CC toggle (`voice="off"` cuts its narration); the elements stay uncontrolled |
 | `@senseihq/emaki/loaders/vite` | `viteSource(globs)` → `{ filmSource, contentSource, logos, site }` |
 | `@senseihq/emaki/loaders/fetch` | `fetchFilmSource(base)`, `fetchContentSource(base)`: static files at runtime (`emaki manifest` writes `films/index.json`) |
@@ -79,6 +79,30 @@ The voice is its own cut: the chrome's VO toggle (`V`) silences the narration wh
 (`show.setVoice(false)`; `voiceOn` in the state and listener). With no voice lines for the film the VO and CC
 buttons hide and mute works alone. A figure whose scene has a voice line gains a CC toggle that captions the line
 over the scene (`sceneSound.caption`); `voice="off"` on `<motion-scene>` cuts its narration.
+
+## Geometry
+
+A JSON scene's layout is checkable from its data alone (no browser). `checkSceneGeometry(spec, { margin, dur, PW, PH,
+gutter })` returns `{ rule, level, orientation, t, ids, detail }[]`: `level: 'problem'` fails validation, `'note'` says
+what was not checked. Rules:
+
+- `reference`: an `"id@side"` wire end or an `anchor` that does not resolve (no such component, no box, bad side,
+  a cycle); `scene`: any other authoring error (the scene is not checked further).
+- `margin`: every shown box keeps `margin` px (default 16) from the frame edge, in landscape and through the portrait
+  crop; a hoisted component is checked by its `portraitBox` on the portrait stage (`PW` × `PH`, default 1080 × 1920)
+  or noted as unchecked. Boxes wholly outside the frame (cropped out) are not shown, so not checked.
+- `near-miss`: a numeric wire end within 24 px of a box but off its edge (beyond 2 px + half the stroke).
+- `overlap`: two boxes shown at once overlap, unless one contains the other or both declare the same `layer`.
+  Wires are connectors and never overlap.
+- `series`: boxes with the same `series` share one size and even gaps (1 px).
+- `order`: a wire (or an anchored component) shows no earlier than every component it references.
+- `unchecked` (note): a transform the checks cannot follow (rotate, skew, an SVG element's scale, a percentage on a
+  box without a size), a track target that is not a plain class, or a class other markup shares.
+
+Times checked: each track's end, the settled end (`motionEnd`) and `dur` when given; the camera push counts at those
+times. `resolveScene(spec)` → `{ spec, errors }` turns references into numbers (the mount calls it after
+localising); `portraitTransform(portrait, PW, gutter = 48)` is the one portrait mapping the mount and the checks
+share; `frameAt(spec, t, { orientation })` gives every boxed component's box and opacity at a time.
 
 ## Layouts
 

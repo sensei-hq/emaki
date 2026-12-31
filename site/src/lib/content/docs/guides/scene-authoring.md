@@ -41,20 +41,37 @@ every frame. Read the starter's `scene-*.json` before writing a new one.
 | type | Use | Key fields |
 |---|---|---|
 | `board` | The dot-grid paper (always first) | `id` |
-| `head` | Eyebrow + line + sub, word-split for arrival | `eyebrow`, `line`, `sub`, `style`, `at: "ground"` |
-| `text` | Any run of text; `split: true` for word-by-word arrival (count is automatic, so any language works); `html: true` keeps `<b>/<em>` | `text`, `tag`, `cls`, `style`, `split`, `html` |
-| `box` | An HTML container (card, column) holding `text`/`raw`/`box` children; sizes to its content | `cls`, `style`, `children` |
-| `checks` | A ticked list | `items`, `style` |
+| `head` | Eyebrow + line + sub, word-split for arrival | `eyebrow`, `line`, `sub`, `style`, `at: "ground"`, `box` |
+| `text` | Any run of text; `split: true` for word-by-word arrival (count is automatic, so any language works); `html: true` keeps `<b>/<em>` | `text`, `tag`, `cls`, `style`, `split`, `html`, `box` |
+| `box` | An HTML container (card, column) holding `text`/`raw`/`box` children; sizes to its content unless it declares a `box` | `cls`, `style`, `children`, `box` |
+| `checks` | A ticked list | `items`, `style`, `box` |
 | `node` | A square tile with a glyph (spark, brace, ring, tri, grid, db, lock, crown, list, check, steps, doc, wave) | `kind`, `tone` (hot/ok), `size`, `x`, `y` |
-| `wire` | A quadratic connector | `a`, `c`, `b`, `color` |
+| `wire` | A quadratic connector; an end may name a side of a component (`"card@left"`) | `a`, `c`, `b`, `color` |
 | `bars` | Code lines as rounded bars | `x`, `y`, `rows` [[indent, width, tone]] |
 | `logo` | A registered brand mark | `name`, `x`, `y`, `size` |
 | `group` | SVG children with a shared style/transform | `style`, `children` |
 | `svg` | Bespoke SVG (paths, charts) | `body` |
-| `raw` | Bespoke HTML | `html` |
+| `raw` | Bespoke HTML (a declared `box` wraps it in a `div` of the component's id) | `html`, `box` |
 
 SVG components share one `<svg class="art" viewBox="0 0 1920 1080">`; HTML components sit in the camera layer
 (`.cam`, which the push scales) unless `at: "ground"` (fixed: heads, captions). Paint order is the array order.
+
+### Geometry: boxes, anchors, series, layers
+
+Declare the geometry of what the checks should hold, and `emaki validate` checks it without a browser:
+
+- `box: [x, y, w, h]` (HTML components) is the component's **layout**: it is drawn there, at that size (inline
+  `position:absolute`, border-box), whatever its content. Inside a `box` that has a box, a child's box counts from
+  the parent's top-left. Size text boxes for the longest locale.
+- A wire end may be `"id@side"` (`left`, `right`, `top`, `bottom`, `center`): it lands on that side's midpoint of the
+  component's box (declared, or a node's/logo's square, or bars' span), so it follows the box when it moves.
+- `anchor: { "to": "id", "side": "bottom", "gap": 8 }` with a sized `box` places a component beside another one,
+  centred along that side (its box's x, y are then ignored).
+- `series: "packs"` on cards (or nodes) that should share one size and even gaps; `layer: "ui"` on boxes that may
+  overlap (a label on a tile). Anything else that overlaps is reported.
+- `portraitBox: [x, y, w, h]` on a hoisted component is its layout on the 1080×1920 portrait stage.
+
+Name what a wire meets instead of copying its coordinates: `"a": "share-btn@right"`, never `"a": [1404, 720]`.
 
 ### Tracks
 
@@ -77,8 +94,9 @@ scripts) and check diacritics in the display face (some display fonts misplace c
 
 ### Portrait and figure
 
-`portrait.hoist` lifts the head to the top (`css` places it: left 70, top 150, width 940); `crop` is the art region
-on the board; `frame` [top, height] is where it lands in 1080×1920. The figure layout reuses `crop`. Every scene
+`portrait.hoist` lifts the head to the top (`css` places it: left 70, top 150, width 940, or a `portraitBox`); `crop`
+is the art region on the board; `frame` [top, height] is where it lands in 1080×1920, scaled to fit inside a 48 px
+side gutter so nothing at the crop's edge touches the frame's. The figure layout reuses `crop`. Every scene
 needs a portrait block; check both orientations on every sheet.
 
 ## The escape hatch: code scenes
@@ -97,5 +115,8 @@ whoosh, ding, chime, sparkle, roll. Sound is always off until the viewer turns i
 
 ## Checking a scene
 
+`emaki validate` checks every JSON scene's geometry in landscape and portrait (references, safe margin, near-miss
+wire ends, overlaps, series, order of appearance; see the emaki package docs' Geometry section) and fails on a
+problem; `--render` also loads each scene in a browser and checks every declared box renders where it is declared.
 `emaki sheet <slug> [--locale xx] [--at scene:t,…]` makes a contact sheet of every scene's final picture in both
 orientations. Look at it (Read the image) before showing anyone. Check mid-animation frames for beats that matter.

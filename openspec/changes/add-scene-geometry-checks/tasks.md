@@ -46,7 +46,7 @@ at 100% for `packages/*/src`.
 - [x] 4.5 Rule: `series` equal size and even gaps (1 px tolerance); verify the 24/24/31 scenario
 - [x] 4.6 Rule: order of appearance (a wire or anchored component visible no earlier than its references); verify the
       t=1.2 vs t=1.6 scenario
-- [ ] 4.7 Export `checkSceneGeometry(spec, opts)` returning `{ rule, scene, orientation, t, ids, detail }[]`; document
+- [x] 4.7 Export `checkSceneGeometry(spec, opts)` returning `{ rule, scene, orientation, t, ids, detail }[]`; document
       it in `docs/llms/packages/emaki.txt` and the authoring rules (boxes, anchors, series, layer) in
       `docs/llms/guides/scene-authoring.md`; verify the site's docs-copy spec passes
 
