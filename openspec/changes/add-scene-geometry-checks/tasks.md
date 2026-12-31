@@ -76,9 +76,14 @@ at 100% for `packages/*/src`.
       (check 1015 passed; coverage 100% after moving the in-page functions to parity-page.js — a jsdom spec importing
       show-page.js added a second transform of it that never ran; browser 40 ✓ incl. render parity; site check, test,
       build green.)
-- [ ] 7.2 Against the sensei-hq website checkout, port team-learning-dojo's `share` scene (a JS scene, one of the four
+- [x] 7.2 Against the sensei-hq website checkout, port team-learning-dojo's `share` scene (a JS scene, one of the four
       in website#60) to JSON with declared boxes and the wire's hard-coded start, run `emaki validate` and `--render`;
       verify the pure checks report the share-wire near miss, then pass once the wire end is `share-btn@right`
+      (Website branch feat/share-scene-json, 2 commits: with the button at the width #60 measured and the hard-coded
+      start, validate reports "end a stops 12 px short of share-btn's right edge"; with `share-btn@right` and the
+      button sized from Inter 600 26 px (text fit on), validate and `--render` against the site pass, and a CSS
+      override that widens the button is reported. Found on the way: near-miss must look through a container (the
+      button sits on its card) — fixed in emaki with a spec.)
 
 ## Workflow follow-up
 
