@@ -22,3 +22,13 @@ export function declaredIssues(c: ComponentSpec): string[] {
   }
   return out;
 }
+
+/** The box a component declares (HTML) or implies (node, logo, bars, wire with numeric ends); none for the rest. */
+export function boxOf(_c: ComponentSpec): Box | undefined {
+  throw new Error('not implemented');
+}
+
+/** Every boxed component of a scene by id, in stage coordinates. */
+export function sceneBoxes(_cs: ComponentSpec[]): Map<string, Box> {
+  throw new Error('not implemented');
+}
