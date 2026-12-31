@@ -50,3 +50,52 @@ describe('safe margin', () => {
     ]);
   });
 });
+
+describe('near-miss wire ends', () => {
+  const card = text('card', [600, 400, 300, 200]);
+  const wire = (a: [number, number] | string, id = 'w'): ComponentSpec => ({ type: 'wire', id, a, c: [400, 500], b: [100, 500] });
+
+  it('reports a numeric end that stops short of a box, with the distance and the edge', () => {
+    expect(rule(checkSceneGeometry(scene([card, wire([588, 500])])), 'near-miss')).toEqual([
+      { rule: 'near-miss', level: 'problem', orientation: 'landscape', t: 0, ids: ['w', 'card'], detail: "end a stops 12 px short of card's left edge" },
+    ]);
+    expect(rule(checkSceneGeometry(scene([card, wire([750, 615])])), 'near-miss')[0].detail).toBe("end a stops 15 px short of card's bottom edge");
+  });
+
+  it('accepts an end on the edge (2 px plus half the stroke), inside the box, far from any, or given by reference', () => {
+    for (const a of [[597, 500], [605, 500], [700, 450], [560, 500], 'card@left'] as const)
+      expect(rule(checkSceneGeometry(scene([card, wire(a as [number, number] | string)])), 'near-miss')).toEqual([]);
+  });
+
+  it('measures against the nearest box only, and never against another wire', () => {
+    const ps = checkSceneGeometry(scene([card, text('far', [560, 380, 20, 20]), wire([588, 500]), wire([590, 300], 'v')]));
+    expect(rule(ps, 'near-miss').map((p) => p.ids)).toEqual([['w', 'card']]);
+  });
+});
+
+describe('overlap', () => {
+  const label = text('label', [100, 100, 200, 50]);
+
+  it('reports two visible boxes that overlap, with the overlap\'s size and area', () => {
+    expect(rule(checkSceneGeometry(scene([label, text('tile', [250, 120, 100, 100])])), 'overlap')).toEqual([
+      { rule: 'overlap', level: 'problem', orientation: 'landscape', t: 0, ids: ['label', 'tile'], detail: 'overlap 50 × 30 px (1500 px²)' },
+    ]);
+  });
+
+  it('allows containment, a shared layer, touching edges, a hidden box and wires', () => {
+    const ok = [
+      [label, text('in', [110, 110, 20, 20])],
+      [text('a', [0, 0, 100, 100], { layer: 'ui' }), text('b', [50, 50, 100, 100], { layer: 'ui' })],
+      [label, text('next', [300, 100, 100, 50])],
+      [label, { type: 'wire', id: 'w', a: [0, 0], c: [200, 200], b: [400, 0] }],
+    ] as ComponentSpec[][];
+    for (const cs of ok) expect(rule(checkSceneGeometry(scene(cs)), 'overlap')).toEqual([]);
+    const hidden = scene([label, text('tile', [250, 120, 100, 100])], [{ kind: 'tween', target: '.tile', prop: 'opacity', from: 0, to: 0, t0: 0, t1: 1, easing: 'linear' }]);
+    expect(rule(checkSceneGeometry(hidden), 'overlap')).toEqual([]);
+  });
+
+  it('reports a pair once, at the first time it overlaps', () => {
+    const ps = checkSceneGeometry(scene([label, text('tile', [250, 120, 100, 100])], [{ kind: 'effect', effect: 'fade', target: '.tile', t0: 1 }]), { dur: 5 });
+    expect(rule(ps, 'overlap').map((p) => p.t)).toEqual([1.5]);
+  });
+});
