@@ -25,7 +25,7 @@ at 100% for `packages/*/src`.
 
 ## 3. One portrait mapping
 
-- [ ] 3.1 Extract `portraitTransform(spec, PW, gutter = 48)` from `applyPortrait` and use it there; verify unit cases
+- [x] 3.1 Extract `portraitTransform(spec, PW, gutter = 48)` from `applyPortrait` and use it there; verify unit cases
       (scale and offset for a known crop) and that `applyPortrait` writes the same transform
 - [ ] 3.2 Update the portrait golden snapshots for the gutter and note the framing change in the release notes;
       verify `bun run test:ci` is green with the updated snapshots reviewed

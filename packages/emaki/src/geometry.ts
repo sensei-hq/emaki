@@ -161,12 +161,15 @@ export function resolveScene<T extends SceneSpec>(raw: T): { spec: T; errors: st
  *  sits `top` px down the portrait stage and is `width` × `height`. */
 export interface PortraitTransform { s: number; x: number; y: number; top: number; width: number; height: number }
 
-/** The portrait mapping of a scene's crop band into a frame PW wide, keeping a side gutter. */
-export function portraitTransform(_p: PortraitSpec, _PW: number, _gutter = 48): PortraitTransform {
-  throw new Error('not implemented');
+/** The portrait mapping of a scene's crop band into a frame PW wide, keeping a side gutter (so what stands at the crop
+ *  edge never lands on the frame edge), centred in the frame. */
+export function portraitTransform(p: PortraitSpec, PW: number, gutter = 48): PortraitTransform {
+  const [top, height] = p.frame, [cx, cy, cw, ch] = p.crop;
+  const s = Math.min((PW - 2 * gutter) / cw, height / ch);
+  return { s, x: (PW - cw * s) / 2 - cx * s, y: (height - ch * s) / 2 - cy * s, top, width: PW, height };
 }
 
 /** A stage box in portrait frame coordinates. */
-export function toPortrait(_b: Box, _t: PortraitTransform): Box {
-  throw new Error('not implemented');
+export function toPortrait([x, y, w, h]: Box, t: PortraitTransform): Box {
+  return [t.x + x * t.s, t.y + y * t.s, w * t.s, h * t.s];
 }

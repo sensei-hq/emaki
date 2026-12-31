@@ -3,7 +3,7 @@
 // components' markup in components.ts. Text is localised before mounting (localizeScene): {{key}} placeholders are
 // filled from the film's strings for the active locale.
 import { COMPONENT_TYPES, layoutComponents } from './components.js';
-import { declaredIssues, resolveScene } from './geometry.js';
+import { declaredIssues, portraitTransform, resolveScene } from './geometry.js';
 import { ENDS, FRAMES, after, perEffect, tween, type EffectContext, type FrameOp } from './effects.js';
 import type { ComponentSpec, LocalizedSceneSpec, SceneSpec, TrackSpec } from './scene-schema.js';
 
@@ -90,13 +90,12 @@ function applyPortrait(host: HTMLElement, ground: HTMLElement, spec: NonNullable
   const inner = document.createElement('div');
   inner.className = 'pt-inner';
   [...ground.children].forEach((el) => { if (!lifted.includes(el)) inner.appendChild(el); });
-  const [fy, fh] = spec.frame, [cx, cy, cw, ch] = spec.crop;
-  const s = Math.min(PW / cw, fh / ch);
+  const { s, x, y, top, height } = portraitTransform(spec, PW);
   const frame = document.createElement('div');
   frame.className = 'pt-frame';
-  frame.style.cssText = `position:absolute;left:0;top:${fy}px;width:${PW}px;height:${fh}px;overflow:hidden`;
+  frame.style.cssText = `position:absolute;left:0;top:${top}px;width:${PW}px;height:${height}px;overflow:hidden`;
   inner.style.cssText = 'position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transform:translate(' +
-    `${((PW - cw * s) / 2 - cx * s).toFixed(1)}px,${((fh - ch * s) / 2 - cy * s).toFixed(1)}px) scale(${s.toFixed(4)})`;
+    `${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(4)})`;
   frame.appendChild(inner);
   ground.appendChild(frame);
   lifted.forEach((el) => ground.appendChild(el));
