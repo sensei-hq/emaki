@@ -1,8 +1,8 @@
 // The scene's geometry from its data alone (scene-geometry): boxes declared or implied by each component, references
 // resolved to numbers, the portrait mapping, and the pure checks over them. No DOM.
 import { describe, expect, it } from 'vitest';
-import { boxOf, sceneBoxes } from '../src/geometry.js';
-import type { ComponentSpec } from '../src/scene-schema.js';
+import { boxOf, resolveScene, sceneBoxes } from '../src/geometry.js';
+import type { ComponentSpec, SceneSpec, TextSpec, WireSpec } from '../src/scene-schema.js';
 
 describe('boxes', () => {
   it('a node is the square of its size centred on (x, y)', () => {
@@ -54,5 +54,64 @@ describe('boxes', () => {
       // A box without its own box is not a positioned parent: its children's boxes count from the nearest one that is.
       deep: [405, 305, 10, 10],
     });
+  });
+});
+
+const scene = (components: ComponentSpec[]): SceneSpec => ({ components, tracks: [] });
+const find = (s: SceneSpec, id: string) => [...s.components, ...s.components.flatMap((c) => ('children' in c ? c.children : []) as ComponentSpec[])]
+  .find((c) => c.id === id)!;
+
+describe('resolving references', () => {
+  it('a wire end "id@side" becomes that side\'s midpoint of the referenced box', () => {
+    const raw = scene([
+      { type: 'text', id: 'share-btn', text: 'Share', box: [1270, 690, 134, 58] },
+      { type: 'node', id: 'hub', kind: 'ring', x: 1700, y: 450, size: 100 },
+      { type: 'wire', id: 'w', a: 'share-btn@right', c: [1500, 720], b: 'hub@left' },
+      { type: 'wire', id: 'v', a: 'share-btn@top', c: [0, 0], b: 'share-btn@bottom' },
+      { type: 'wire', id: 'u', a: 'hub@center', c: [0, 0], b: [5, 5] },
+    ]);
+    const { spec, errors } = resolveScene(raw);
+    expect(errors).toEqual([]);
+    expect(find(spec, 'w')).toMatchObject({ a: [1404, 719], b: [1650, 450] });
+    expect(find(spec, 'v')).toMatchObject({ a: [1337, 690], b: [1337, 748] });
+    expect(find(spec, 'u')).toMatchObject({ a: [1700, 450], b: [5, 5] });
+    // The authored spec is left as it was.
+    expect((raw.components[2] as WireSpec).a).toBe('share-btn@right');
+  });
+
+  it('an anchor places its box beside the target, gap px away, centred along it', () => {
+    const { spec, errors } = resolveScene(scene([
+      { type: 'text', id: 'r2', text: 'rule', box: [400, 300, 600, 60] },
+      { type: 'text', id: 'flag', text: 'new', box: [0, 0, 120, 36], anchor: { to: 'r2', side: 'bottom', gap: 8 } },
+      { type: 'text', id: 'above', text: '', box: [0, 0, 100, 20], anchor: { to: 'r2', side: 'top', gap: 4 } },
+      { type: 'text', id: 'before', text: '', box: [0, 0, 50, 20], anchor: { to: 'r2', side: 'left' } },
+      { type: 'text', id: 'after', text: '', box: [0, 0, 50, 20], anchor: { to: 'r2', side: 'right', gap: 10 } },
+      { type: 'text', id: 'mid', text: '', box: [0, 0, 100, 20], anchor: { to: 'r2', side: 'center' } },
+    ]));
+    expect(errors).toEqual([]);
+    const box = (id: string) => (find(spec, id) as TextSpec).box;
+    expect(box('flag')).toEqual([640, 368, 120, 36]);
+    expect(box('above')).toEqual([650, 276, 100, 20]);
+    expect(box('before')).toEqual([350, 320, 50, 20]);
+    expect(box('after')).toEqual([1010, 320, 50, 20]);
+    expect(box('mid')).toEqual([650, 320, 100, 20]);
+  });
+
+  it('resolves in dependency order, whatever the order in the scene, and inside boxes and groups', () => {
+    const { spec, errors } = resolveScene(scene([
+      { type: 'wire', id: 'w', a: 'c@right', c: [0, 0], b: [0, 0] },
+      { type: 'text', id: 'c', text: '', box: [0, 0, 40, 40], anchor: { to: 'b', side: 'right' } },
+      { type: 'text', id: 'b', text: '', box: [0, 0, 40, 40], anchor: { to: 'a', side: 'right' } },
+      { type: 'text', id: 'a', text: '', box: [100, 100, 40, 40] },
+      // An anchored child of a box gets its box back in its parent's coordinates.
+      { type: 'box', id: 'card', box: [1000, 500, 300, 200], children: [{ type: 'text', id: 'tag', text: '', box: [0, 0, 20, 20], anchor: { to: 'a', side: 'bottom' } }] },
+      { type: 'group', id: 'g', children: [{ type: 'wire', id: 'gw', a: 'a@left', c: [0, 0], b: [1, 1] }] },
+    ]));
+    expect(errors).toEqual([]);
+    expect((find(spec, 'b') as TextSpec).box).toEqual([140, 100, 40, 40]);
+    expect((find(spec, 'c') as TextSpec).box).toEqual([180, 100, 40, 40]);
+    expect(find(spec, 'w')).toMatchObject({ a: [220, 120] });
+    expect((find(spec, 'tag') as TextSpec).box).toEqual([110 - 1000, 140 - 500, 20, 20]);
+    expect(find(spec, 'gw')).toMatchObject({ a: [100, 120] });
   });
 });

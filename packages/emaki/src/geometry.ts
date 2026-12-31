@@ -1,6 +1,6 @@
 // A scene's geometry as data (scene-geometry): the boxes components declare or imply, references between them
 // ("id@side" wire ends, anchors) resolved to numbers, and the one portrait mapping. Pure: no DOM.
-import type { Box, ComponentSpec, Side } from './scene-schema.js';
+import type { Box, ComponentSpec, SceneSpec, Side } from './scene-schema.js';
 
 export const SIDES: readonly Side[] = ['left', 'right', 'top', 'bottom', 'center'];
 
@@ -58,4 +58,9 @@ export function sceneBoxes(cs: ComponentSpec[], origin: [number, number] = [0, 0
     if (c.type === 'box') sceneBoxes(c.children as ComponentSpec[], box ? [box[0], box[1]] : origin, out);
   }
   return out;
+}
+
+/** The spec with every reference ("id@side" wire ends, anchors) replaced by numbers, and what could not resolve. */
+export function resolveScene<T extends SceneSpec>(_spec: T): { spec: T; errors: string[] } {
+  throw new Error('not implemented');
 }
