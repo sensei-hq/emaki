@@ -24,7 +24,7 @@ Catalogue complete; pilot chosen; locales, stack, media scope and roles recorded
 The pilot's decisions become the **style guide** (`project/style-guide.md`) every later story follows.
 
 ## Gate D · Each story (batch build)
-1. `emaki validate <slug>` passes.
+1. `emaki validate <slug> --render` passes (contracts, every JSON scene's geometry, and declared boxes in the browser).
 2. Contact sheet in each locale reviewed by Claude against the checklist below; fixes applied; sheet re-made. When
    dark mode is in scope or videos post dark, also `emaki sheet <slug> --mode dark` (default locale), reviewed the same way.
 3. Article page screenshot (desktop + mobile) in the default locale.

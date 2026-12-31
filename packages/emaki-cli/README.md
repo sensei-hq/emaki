@@ -14,7 +14,7 @@ npx emaki init            # sample content, emaki.config.json, film source, /sho
 | `plugin install [--force]` | skills, agents, playbook and templates into `.claude/` |
 | `skills [add <name…> \| --all]`, `agents [add …]` | list or install single skills and agents |
 | `manifest` | `content/films/index.json` (for the fetch loader) |
-| `validate [slug]` | files, scene ids, `{{keys}}` in every locale, voice lines, story bodies |
+| `validate [slug] [--render [--locale] [--url]]` | files, scene ids, `{{keys}}` in every locale, voice lines, story bodies, and every JSON scene's geometry (see Geometry below); `--render` also opens each scene in Chromium and checks every declared box renders where it is declared |
 | `new <slug> --scenes a,b,c [--title] [--date]` | scaffold a story + film in every locale |
 | `layout` | where each kind of file lives (`emaki.config.json` `layout`, default `content/` + `production/`) and what is there |
 | `migrate <site> [--locale en]` | optional now (a `layout` adopts a site where it is): move an older sensei-hq.com-style site (`src/lib/motion`, `src/lib/content/articles`, `films/` takes) into `content/` and `production/`; never overwrites, then validates |
@@ -38,6 +38,17 @@ npx emaki init            # sample content, emaki.config.json, film source, /sho
 | `campaign shortfilm <slug>` | a Short's film (one scene per beat, the voice lines) from its day script's voiceover table, named by `layout.shortFilm` (default the story's slug; `short-{slug}` keeps it beside the story's wide film) |
 | `campaign posted <slug> [--youtube id] [--instagram url] [--x url]` | record where a piece went: the campaign's `published.json` and the story's `social` links |
 | `campaign due [--date]`, `campaign calendar` | one day's piece as JSON (for automation); rewrite `CALENDAR.md` from `calendar.csv` |
+
+Geometry (validate). Every JSON scene is checked in landscape and portrait without a browser: references (`"id@side"`
+wire ends, `anchor`s), the safe margin (16 px; `geometry.margin` in `film.json` or `emaki.config.json`), near-miss wire
+ends, overlaps, `series` sizes and gaps, order of appearance, and text fit. One line per problem:
+`film <slug>: scene <id>: <orientation> <rule> (<ids>) at <t> s: <detail>`; `(info)` lines are notes (a JavaScript
+scene is noted as not geometry-checked). Text fit measures each `text` with a declared `font` in every locale with the
+project's font files, `"fonts": [{ "family": "Inter", "weight": 600, "file": "assets/fonts/Inter-SemiBold.woff2" }]` in
+`emaki.config.json` (`npm i -D fontkit`); without them it is skipped with a note. `--render` (Playwright) loads the
+film's fonts, seeks each scene that declares boxes to its settled end and compares every declared box (and hoisted
+`portraitBox`) with its layout box on the page, 1 px; the site is `--url` or the dev server, the locale `--locale` or
+the default.
 
 Voice providers, set per locale in `emaki.config.json` (`default` → language → locale): **offline** `piper`,
 `kokoro`, `macos` (`say`), `espeak`; **cloud** `elevenlabs`, `openai` (or Azure OpenAI), `azure`, `google`, `polly`
@@ -65,7 +76,7 @@ Load them from a file that git ignores without writing them anywhere else, e.g. 
 node_modules/.bin/emaki stage <slug>` or `set -a; . ./.env; set +a`.
 
 Needs Node 20.10+, ffmpeg, and Playwright with Chromium for `sheet`, `render` and `carousel`. The same steps are importable as
-functions from `@senseihq/emaki-cli` (`project`, `validate`, `voice`, `voiceWeb`, `fit`, `render`, `build`, `stage`, `publish`,
+functions from `@senseihq/emaki-cli` (`project`, `validate`, `renderParity`, `voice`, `voiceWeb`, `fit`, `render`, `build`, `stage`, `publish`,
 `youtube`, `instagram`, `carousel`, `campaignStatus`, …); every network call takes an injectable `fetch`.
 
 MIT © sensei-hq

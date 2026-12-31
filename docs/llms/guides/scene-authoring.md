@@ -61,8 +61,12 @@ SVG components share one `<svg class="art" viewBox="0 0 1920 1080">`; HTML compo
 Declare the geometry of what the checks should hold, and `emaki validate` checks it without a browser:
 
 - `box: [x, y, w, h]` (HTML components) is the component's **layout**: it is drawn there, at that size (inline
-  `position:absolute`, border-box), whatever its content. Inside a `box` that has a box, a child's box counts from
-  the parent's top-left. Size text boxes for the longest locale.
+  `position:absolute`, border-box, no margin), whatever its content. Inside a `box` that has a box, a child's box
+  counts from the parent's inner edge: give such a parent no border (draw its hairline with `box-shadow` or
+  `outline`), or its children shift by the border's width. Size text boxes for the longest locale.
+- `font: { "family": "Inter", "weight": 600, "size": 26, "lineHeight": 1.2, "wrap": false }` and `pad` (px, or
+  [vertical, horizontal]) on a `text` set its type and padding inline; `emaki validate` measures it against its box
+  with the project's font files (text fit).
 - A wire end may be `"id@side"` (`left`, `right`, `top`, `bottom`, `center`): it lands on that side's midpoint of the
   component's box (declared, or a node's/logo's square, or bars' span), so it follows the box when it moves.
 - `anchor: { "to": "id", "side": "bottom", "gap": 8 }` with a sized `box` places a component beside another one,
