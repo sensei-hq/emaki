@@ -52,7 +52,7 @@ const wordSpans = (ws: string[], cls: string) =>
   ws.map((w, i) => `<span class="${cls}" style="display:inline-block;white-space:pre">${w}${i < ws.length - 1 ? ' ' : ''}</span>`).join('');
 
 /** A declared box as inline layout (scene-geometry): it is where the component is drawn, not an annotation. */
-const boxCss = (b: Box) => `position:absolute;left:${b[0]}px;top:${b[1]}px;width:${b[2]}px;height:${b[3]}px;box-sizing:border-box`;
+const boxCss = (b: Box) => `position:absolute;left:${b[0]}px;top:${b[1]}px;width:${b[2]}px;height:${b[3]}px;box-sizing:border-box;margin:0`;
 /** Declared type and padding as inline style: what the text fit measured with is what is drawn. */
 const typeCss = ({ font: f, pad }: Declared) => [
   f && `font-family:${/^[\w-]+$/.test(f.family) ? f.family : `'${f.family}'`};font-weight:${f.weight ?? 400};font-size:${f.size}px;line-height:${f.lineHeight ?? 1.2}${f.wrap === false ? ';white-space:nowrap' : ''}`,
