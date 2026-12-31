@@ -35,7 +35,7 @@ at 100% for `packages/*/src`.
 
 ## 4. Pure geometry checks
 
-- [ ] 4.1 Frame evaluation: boxes with opacity, translate/scale from `evaluateScene` ops and the camera push at a
+- [x] 4.1 Frame evaluation: boxes with opacity, translate/scale from `evaluateScene` ops and the camera push at a
       time; checked times = each track's end plus `motionEnd`; rotate marks a box unchecked with a note; verify with a
       slide-in fixture that only the resting position is checked
 - [ ] 4.2 Rule: safe margin (default 16 px, configurable) in landscape and in portrait through `portraitTransform`,

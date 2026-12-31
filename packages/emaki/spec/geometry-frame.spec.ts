@@ -131,3 +131,56 @@ describe('a portrait frame', () => {
     expect(f.get('sub')!.unchecked).toBe('hoisted without a portraitBox');
   });
 });
+
+describe('every kind of element', () => {
+  const tween = (target: string, template: string, index = 0): TrackSpec[] =>
+    [{ kind: 'tween', target, prop: 'transform', template, from: 0, to: 1, t0: 0, t1: 1, easing: 'linear', ...(index ? { count: index + 1 } : {}) }];
+
+  it('finds its element in a scene of every component type', () => {
+    const spec = scene([
+      { type: 'board', id: 'bd' },
+      { type: 'group', id: 'g', children: [{ type: 'svg', id: 's', body: '<circle/>' }, { type: 'node', id: 'gn', kind: 'ring' }] },
+      { type: 'svg', id: 'bare', body: '' },
+      { type: 'head', id: 'hd', line: 'Words', box: [0, 0, 600, 100] },
+      { type: 'checks', id: 'ck', items: ['a'], box: [0, 200, 300, 100] },
+      { type: 'raw', id: 'pic', html: '<i></i>', box: [0, 400, 100, 100] },
+      { type: 'box', id: 'col', cls: 'stack', children: [{ type: 'text', id: 'in', text: '', box: [0, 600, 10, 10] }] },
+      { type: 'node', id: 'n', kind: 'ring', x: 500, y: 500, size: 100 },
+    ], [
+      ...tween('.hd', 'translateX({v}0px)'),
+      ...tween('.ck', 'translate(5px, 5px)'),
+      ...tween('.pic', 'translateY(10%)'),
+      ...tween('.n-pos', 'none'),
+      // Selectors that reach nothing, or no component: left alone.
+      ...tween('.nothing', 'scale(9)'),
+      ...tween('.board', 'scale(9)', 1),
+      ...tween('#stage', 'scale(9)'),
+    ]);
+    const f = frameAt(spec, 1);
+    expect(f.get('hd')!.box).toEqual([10, 0, 600, 100]);
+    expect(f.get('ck')!.box).toEqual([5, 205, 300, 100]);
+    expect(f.get('pic')!.box).toEqual([0, 410, 100, 100]);
+    expect(f.get('n')).toEqual({ box: [450, 450, 100, 100], opacity: 1 });
+    expect(f.get('in')!.box).toEqual([0, 600, 10, 10]);
+    expect([...f.keys()].sort()).toEqual(['ck', 'hd', 'in', 'n', 'pic']);
+  });
+
+  it('says why a transform cannot be followed', () => {
+    const why = (template: string, c: ComponentSpec = card) =>
+      frameAt(scene([c], tween(`.${c.id}`, template)), 1).get(c.id)!.unchecked;
+    expect(why('scale(big)')).toBe("transform 'scale(big)'");
+    expect(why('rotate(5deg)')).toBe("transform 'rotate(5deg)'");
+    expect(why('matrix(1, 0, 0, 1, 0, 0)')).toBe("transform 'matrix(1, 0, 0, 1, 0, 0)'");
+    expect(why('translate(1px) junk')).toBe("transform 'translate(1px) junk'");
+    expect(why('rotate(0) scale(1)')).toBeUndefined();
+    // A raw component's wrapper only exists with a box; percentages need the box's size.
+    const col: ComponentSpec = { type: 'box', id: 'col', children: [{ type: 'text', id: 'in', text: '', box: [0, 0, 10, 10] }] };
+    expect(frameAt(scene([col], tween('.col', 'translateX(50%)')), 1).get('in')!.unchecked).toBe("transform 'translateX(50%)' on a box without a declared size");
+  });
+
+  it('leaves a portrait without a plain-class hoist, or a landscape-only scene, framed as landscape where it must', () => {
+    const portrait = { hoist: ['.cam > .x'], frame: [0, 1080] as [number, number], crop: [0, 0, 1920, 1080] as [number, number, number, number] };
+    expect(frameAt(scene([card], [], portrait), 0, { orientation: 'portrait' }).get('card')!.region).toBe('frame');
+    expect(frameAt(scene([card]), 0, { orientation: 'portrait' }).get('card')).toEqual({ box: [100, 100, 200, 100], opacity: 1 });
+  });
+});

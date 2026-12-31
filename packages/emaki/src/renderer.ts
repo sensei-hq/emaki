@@ -68,10 +68,12 @@ export function evaluateScene(spec: SceneSpec, t: number, opts: { locale?: strin
  *  the camera push (a slow drift sized to fill the scene, fine to cut away from). Pass a localised spec: word counts
  *  set when text arrives. Scene seconds. */
 export function motionEnd(spec: SceneSpec): number {
-  const ctx: EffectContext = { spec, locale: 'en-US' };
-  const end = (tr: TrackSpec): number =>
-    tr.kind === 'tween' ? tr.t1 + after(tr.count, tr.stagger) : perEffect(ENDS, tr, 0, ctx)!;
-  return spec.tracks.reduce((m, tr) => Math.max(m, end(tr)), 0);
+  return spec.tracks.reduce((m, tr) => Math.max(m, trackEnd(tr, spec)), 0);
+}
+
+/** When one track of the spec stops moving (0 for the camera push: background motion). */
+export function trackEnd(tr: TrackSpec, spec: SceneSpec): number {
+  return tr.kind === 'tween' ? tr.t1 + after(tr.count, tr.stagger) : perEffect(ENDS, tr, 0, { spec, locale: 'en-US' })!;
 }
 
 // ── Mount (thin DOM layer; Playwright's coverage, not unit) ───────────────────────────────
