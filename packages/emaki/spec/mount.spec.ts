@@ -177,9 +177,10 @@ describe('fontsReady', () => {
 describe('declared boxes', () => {
   const at = (host: HTMLElement, sel: string) => {
     const s = host.querySelector<HTMLElement>(sel)!.style;
-    return [s.position, s.left, s.top, s.width, s.height, s.boxSizing];
+    return [s.position, s.left, s.top, s.width, s.height, s.boxSizing, s.margin];
   };
-  const placed = ['absolute', '1270px', '690px', '134px', '58px', 'border-box'];
+  // margin 0: a paragraph's default margin would push the box off its declared top (render parity caught it).
+  const placed = ['absolute', '1270px', '690px', '134px', '58px', 'border-box', '0px'];
 
   it('lay out their component at that position and size, whatever its content or own style', () => {
     const host = document.createElement('div');
