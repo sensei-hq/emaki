@@ -16,7 +16,9 @@ export interface GeometryProblem {
 }
 /** margin: the safe distance from the frame edge (default 16 px); dur: the scene's length (also checked); PW × PH: the
  *  portrait stage (default 1080 × 1920); gutter: the portrait side gutter (default 48). */
-export interface GeometryOptions { margin?: number; dur?: number; PW?: number; PH?: number; gutter?: number }
+export interface GeometryOptions { margin?: number; dur?: number; PW?: number; PH?: number; gutter?: number; measure?: Measure }
+/** A text's advance width in px at a family, weight and size; undefined when there is no font file for it. */
+export type Measure = (text: string, font: { family: string; weight: number; size: number }) => number | undefined;
 
 type Orientation = GeometryProblem['orientation'];
 interface Frame { orientation: Orientation; t: number; boxes: Map<string, FrameBox> }

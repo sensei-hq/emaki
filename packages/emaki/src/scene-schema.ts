@@ -16,7 +16,10 @@ export interface Anchor { to: string; side: Side; gap?: number }
 export interface Grouped { series?: string; layer?: string }
 /** The geometry an HTML component may declare. A box is its layout (position and size), not an annotation; an anchor
  *  places that box beside another component's; portraitBox is its layout when hoisted out of the portrait crop. */
-export interface Declared extends Grouped { box?: Box; portraitBox?: Box; anchor?: Anchor }
+export interface Declared extends Grouped { box?: Box; portraitBox?: Box; anchor?: Anchor; font?: FontSpec; pad?: number | [number, number] }
+/** The type a text box is set in (and measured with, when the project has the font files): family, weight (400),
+ *  size in px, line height as a multiple of the size (1.2); wrap: false keeps it on one line. */
+export interface FontSpec { family: string; weight?: number; size: number; lineHeight?: number; wrap?: boolean }
 /** Where an HTML component sits: in the camera (scaled by push) or on the ground beside it, and its declared geometry. */
 export type Placed = { at?: 'cam' | 'ground' } & Declared;
 /** A point, or a side of a component's box as "id@side" (resolved to a point before mounting). */

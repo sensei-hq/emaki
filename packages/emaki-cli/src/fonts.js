@@ -14,3 +14,8 @@ export function fontFiles(p) {
 		return { family: f.family, weight: f.weight ?? 400, file }
 	})
 }
+
+/** A measure over the font files (undefined without any), through fontkit. */
+export async function fontMeasure(_entries, _load) {
+	throw new Error('not implemented')
+}

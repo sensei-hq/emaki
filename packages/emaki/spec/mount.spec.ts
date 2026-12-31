@@ -241,3 +241,16 @@ describe('portrait boxes', () => {
     expect(host.querySelector('.ground > .title')).not.toBeNull();
   });
 });
+
+describe('declared type', () => {
+  it('sets the font and padding the text fit measured with, inline', () => {
+    const host = document.createElement('div');
+    mountJsonScene(host, { components: [
+      { type: 'text', id: 'a', text: 'Share', box: [0, 0, 134, 58], font: { family: 'Inter', weight: 600, size: 26, wrap: false }, pad: [14, 30] },
+      { type: 'text', id: 'b', text: 'Body', font: { family: 'Inter', size: 20, lineHeight: 1.5 }, pad: 10 },
+    ], tracks: [] }, { W: 1920, H: 1080 });
+    const a = host.querySelector<HTMLElement>('.a')!.style, b = host.querySelector<HTMLElement>('.b')!.style;
+    expect([a.fontFamily, a.fontWeight, a.fontSize, a.lineHeight, a.whiteSpace, a.padding]).toEqual(['Inter', '600', '26px', '1.2', 'nowrap', '14px 30px']);
+    expect([b.fontWeight, b.lineHeight, b.whiteSpace, b.padding]).toEqual(['400', '1.5', '', '10px']);
+  });
+});

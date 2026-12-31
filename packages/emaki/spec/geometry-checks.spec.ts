@@ -187,3 +187,47 @@ describe('checkSceneGeometry', () => {
     expect(checkSceneGeometry(scene([{ type: 'wire', id: 'w', a: [0, 500], c: [1, 1], b: [9, 9] }]))).toEqual([]);
   });
 });
+
+describe('text fit', () => {
+  // A stand-in measure: every character is half the font size wide (the CLI's comes from the font files).
+  const measure = (s: string, f: { family: string; weight: number; size: number }) => (f.family === 'Inter' ? s.length * f.size * 0.5 : undefined);
+  const btn = (box: [number, number, number, number], more: object = {}) =>
+    text('share-btn', box, { text: 'Share', font: { family: 'Inter', weight: 600, size: 26, wrap: false }, pad: [14, 30], ...more });
+
+  it('reports a single line wider than its box\'s inner width', () => {
+    expect(rule(checkSceneGeometry(scene([btn([1270, 690, 120, 58])]), { measure }), 'text-fit')).toEqual([
+      { rule: 'text-fit', level: 'problem', orientation: 'landscape', t: 0, ids: ['share-btn'], detail: '"Share" is 65 px wide at 26 px Inter 600; the box holds 60 px' },
+    ]);
+    expect(rule(checkSceneGeometry(scene([btn([1270, 690, 134, 58])]), { measure }), 'text-fit')).toEqual([]);
+  });
+
+  it('wraps text greedily at the inner width and reports it taller than the box, or a word that cannot fit', () => {
+    const para = (box: [number, number, number, number], words: string) =>
+      text('p', box, { text: words, font: { family: 'Inter', size: 20, lineHeight: 1.5 }, pad: 10 });
+    // 20 px characters at 10 px each: 'aaaa bbbb' is 90 px, 'cccc' 40 px; inner 100 × 40 holds one 30 px line.
+    expect(rule(checkSceneGeometry(scene([para([0, 0, 120, 60], 'aaaa bbbb cccc')]), { measure }), 'text-fit')[0].detail)
+      .toBe('"aaaa bbbb cccc" wraps to 2 lines (60 px) at 20 px Inter 400; the box holds 40 px');
+    expect(rule(checkSceneGeometry(scene([para([0, 0, 120, 200], 'aaaa bbbbbbbbbbbb')]), { measure }), 'text-fit')[0].detail)
+      .toBe('"bbbbbbbbbbbb" is 120 px wide at 20 px Inter 400; the box holds 100 px');
+    expect(rule(checkSceneGeometry(scene([para([0, 0, 120, 200], 'aaaa bbbb cccc')]), { measure }), 'text-fit')).toEqual([]);
+  });
+
+  it('measures the words of html text, and shortens a long quote', () => {
+    const long = text('t', [0, 0, 100, 30], { text: '<b>A very long sentence</b> that runs on', html: true, font: { family: 'Inter', size: 10, wrap: false } });
+    expect(rule(checkSceneGeometry(scene([long]), { measure }), 'text-fit')[0].detail)
+      .toBe('"A very long sentence that run…" is 165 px wide at 10 px Inter 400; the box holds 100 px');
+  });
+
+  it('notes once that it was skipped without font files, and notes a font it has no file for', () => {
+    const ps = checkSceneGeometry(scene([btn([0, 0, 120, 58]), btn([0, 100, 120, 58], { id: 'b2' })]));
+    expect(rule(ps, 'text-fit')).toEqual([
+      { rule: 'text-fit', level: 'note', orientation: 'landscape', t: 0, ids: [], detail: 'text fit skipped: no font files configured' },
+    ]);
+    const other = text('o', [0, 0, 100, 40], { font: { family: 'Fraunces', size: 30 } });
+    expect(rule(checkSceneGeometry(scene([other]), { measure }), 'text-fit')).toEqual([
+      { rule: 'text-fit', level: 'note', orientation: 'landscape', t: 0, ids: ['o'], detail: 'no font file for Fraunces 400' },
+    ]);
+    // Nothing declares a font: nothing to say.
+    expect(rule(checkSceneGeometry(scene([text('plain', [0, 0, 10, 10])])), 'text-fit')).toEqual([]);
+  });
+});
