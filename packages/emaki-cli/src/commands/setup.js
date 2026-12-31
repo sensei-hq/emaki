@@ -2,6 +2,7 @@
 // content in shape.
 import { project } from '../config.js'
 import { manifest, newFilm, validate } from '../films.js'
+import { fontFiles, fontMeasure } from '../fonts.js'
 import { layoutReport } from '../layout.js'
 import { migrate } from '../migrate.js'
 import { act, P } from './run.js'
@@ -73,9 +74,10 @@ export function setupCommands(prog) {
 		.action(act(() => { const r = manifest(P()); console.info(`${r.count} films → ${r.path}`) }))
 
 	prog.command('validate [slug]')
-		.describe('Check the contracts: files, scene ids, {{keys}} in every locale, voice lines, story bodies.')
-		.action(act((slug) => {
-			const r = validate(P(), slug)
+		.describe('Check the contracts: files, scene ids, {{keys}} in every locale, voice lines, story bodies, and every JSON scene\'s geometry (text fit with the fonts in emaki.config.json).')
+		.action(act(async (slug) => {
+			const p = P()
+			const r = validate(p, slug, { measure: await fontMeasure(fontFiles(p)) })
 			r.lines.forEach((l) => console.info(l))
 			console.info(r.problems ? `${r.problems} problem(s)` : 'ok')
 			if (r.problems) process.exitCode = 1

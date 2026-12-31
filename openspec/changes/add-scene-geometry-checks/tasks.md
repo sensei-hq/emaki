@@ -61,7 +61,7 @@ at 100% for `packages/*/src`.
 
 ## 6. emaki validate
 
-- [ ] 6.1 Run the geometry checks for every JSON scene in landscape and portrait from `validateFilm`; list JS scenes as
+- [x] 6.1 Run the geometry checks for every JSON scene in landscape and portrait from `validateFilm`; list JS scenes as
       `(info) not geometry-checked`; verify a clean fixture film and a failing one (non-zero exit, one line per problem
       with film, scene, orientation, ids and numbers)
 - [ ] 6.2 `emaki validate --render`: for each scene at its settled end, wait for the film's font faces, compare every

@@ -20,14 +20,14 @@ export function manifest(p) {
 	return { count: slugs.length, path: p.rel(join(p.films, 'index.json')) }
 }
 
-/** All problems (lines prefixed "(info)" are notes, not failures). */
-export function validate(p, slug) {
+/** All problems (lines prefixed "(info)" are notes, not failures). `measure` turns on text fit (see fonts.js). */
+export function validate(p, slug, opts = {}) {
 	const ip = p.layout.storyIndex
 	const index = exists(ip) ? load(ip) : []
 	const out = []
 	const one = p.layout.localeless
 	if (one.length && p.site.locales.length > 1) out.push(`layout: ${one.join(', ')} have no {locale} but site.json lists ${p.site.locales.length} locales; add {locale} to each`)
-	for (const s of slug ? [slug] : filmSlugs(p)) for (const i of validateFilm(p, s)) out.push(`film ${s}: ${i}`)
+	for (const s of slug ? [slug] : filmSlugs(p)) for (const i of validateFilm(p, s, opts)) out.push(`film ${s}: ${i}`)
 	for (const e of index) if (!slug || e.slug === slug) for (const i of validateStory(p, e)) out.push(`story ${e.slug}: ${i}`)
 	return { lines: out, problems: out.filter((l) => !l.includes('(info)')).length }
 }
