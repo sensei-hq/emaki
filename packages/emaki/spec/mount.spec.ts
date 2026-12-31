@@ -205,3 +205,25 @@ describe('declared boxes', () => {
     expect(host.querySelector('.json-cam')!.innerHTML).toBe('<p class="t" style="left:5px">x</p><i></i>');
   });
 });
+
+describe('references', () => {
+  it('a wire that names its target mounts with the resolved path, after the strings are filled', () => {
+    const host = document.createElement('div');
+    mountJsonScene(host, {
+      components: [
+        { type: 'text', id: 'share-btn', text: '{{share}}', box: [1270, 690, 134, 58] },
+        { type: 'text', id: 'flag', text: 'new', box: [0, 0, 120, 36], anchor: { to: 'share-btn', side: 'bottom', gap: 8 } },
+        { type: 'wire', id: 'w', a: 'share-btn@right', c: [1500, 720], b: [1580, 450] },
+      ],
+      tracks: [],
+    }, { W: 1920, H: 1080, strings: { share: 'Teilen' } });
+    expect(host.querySelector('.w')!.getAttribute('d')).toBe('M1404 719 Q1500 720 1580 450');
+    expect(host.querySelector<HTMLElement>('.flag')!.style.left).toBe('1277px');
+    expect(host.querySelector('.share-btn')!.textContent).toBe('Teilen');
+  });
+
+  it('a reference that does not resolve is an authoring error', () => {
+    const spec = { components: [{ type: 'wire' as const, id: 'w', a: 'ghost@left', c: [0, 0] as [number, number], b: [1, 1] as [number, number] }], tracks: [] };
+    expect(() => mountJsonScene(document.createElement('div'), spec, { W: 1920, H: 1080 })).toThrow("component w: end a 'ghost@left': no component 'ghost'");
+  });
+});

@@ -163,3 +163,13 @@ describe('references that do not resolve', () => {
     ])).toEqual(['component a: anchor cycle a → b → a']);
   });
 });
+
+describe('containing blocks', () => {
+  it('a child of a box without a box of its own counts from the stage', () => {
+    const { spec } = resolveScene(scene([
+      { type: 'text', id: 'a', text: '', box: [100, 100, 40, 40] },
+      { type: 'box', id: 'col', children: [{ type: 'text', id: 'tag', text: '', box: [0, 0, 20, 20], anchor: { to: 'a', side: 'bottom' } }] },
+    ]));
+    expect((find(spec, 'tag') as TextSpec).box).toEqual([110, 140, 20, 20]);
+  });
+});
