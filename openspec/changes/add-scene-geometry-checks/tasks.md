@@ -5,7 +5,7 @@ at 100% for `packages/*/src`.
 
 ## 1. Declared boxes and implicit boxes
 
-- [ ] 1.1 Add `box`, `portraitBox`, `anchor`, `series` and `layer` to the HTML component types in `scene-schema.ts`,
+- [x] 1.1 Add `box`, `portraitBox`, `anchor`, `series` and `layer` to the HTML component types in `scene-schema.ts`,
       and `validateScene` errors for malformed values (wrong length, negative size); verify with new cases in
       `renderer.spec.ts`
 - [ ] 1.2 Mount a declared box as inline `position:absolute;left;top;width;height;box-sizing:border-box`; verify in

@@ -3,6 +3,7 @@
 // components' markup in components.ts. Text is localised before mounting (localizeScene): {{key}} placeholders are
 // filled from the film's strings for the active locale.
 import { COMPONENT_TYPES, layoutComponents } from './components.js';
+import { declaredIssues } from './geometry.js';
 import { ENDS, FRAMES, after, perEffect, tween, type EffectContext, type FrameOp } from './effects.js';
 import type { ComponentSpec, LocalizedSceneSpec, SceneSpec, TrackSpec } from './scene-schema.js';
 
@@ -38,6 +39,7 @@ export function validateScene(spec: SceneSpec): string[] {
   if (!spec.components.length) issues.push('no components');
   const checkComponent = (c: ComponentSpec) => {
     if (!COMPONENT_TYPES.has(c.type)) issues.push(`component ${c.id}: unknown type '${c.type}'`);
+    for (const m of declaredIssues(c)) issues.push(`component ${c.id}: ${m}`);
     if (c.type === 'group') c.children.forEach(checkComponent);
     if (c.type === 'box') (c.children as ComponentSpec[]).forEach(checkComponent);
   };
