@@ -115,3 +115,51 @@ describe('resolving references', () => {
     expect(find(spec, 'gw')).toMatchObject({ a: [100, 120] });
   });
 });
+
+describe('references that do not resolve', () => {
+  const errorsOf = (cs: ComponentSpec[]) => resolveScene(scene(cs)).errors;
+  const card: ComponentSpec = { type: 'text', id: 'card', text: '', box: [0, 0, 100, 50] };
+
+  it('name the wire, the end, the reference and why', () => {
+    expect(errorsOf([card,
+      { type: 'text', id: 'loose', text: '' },
+      { type: 'wire', id: 'w1', a: 'nope@left', c: [0, 0], b: 'loose@right' },
+      { type: 'wire', id: 'w2', a: 'card@middle', c: [0, 0], b: 'card' },
+      { type: 'group', id: 'g', children: [{ type: 'node', id: 'gn', kind: 'ring', x: 0, y: 0 }] },
+      { type: 'wire', id: 'w3', a: 'gn@top', c: [0, 0], b: '@left' },
+    ])).toEqual([
+      "component w1: end a 'nope@left': no component 'nope'",
+      "component w1: end b 'loose@right': 'loose' has no box",
+      "component w2: end a 'card@middle': unknown side 'middle'",
+      'component w2: end b \'card\': expected "id@side"',
+      // Inside a group a component has no stage box (the group may move it).
+      "component w3: end a 'gn@top': 'gn' has no box",
+      'component w3: end b \'@left\': expected "id@side"',
+    ]);
+  });
+
+  it('name the anchored component, its target and why', () => {
+    expect(errorsOf([card,
+      { type: 'text', id: 'loose', text: '' },
+      { type: 'text', id: 't1', text: '', box: [0, 0, 10, 10], anchor: { to: 'ghost', side: 'top' } },
+      { type: 'text', id: 't2', text: '', box: [0, 0, 10, 10], anchor: { to: 'loose', side: 'top' } },
+      // A malformed anchor (validateScene reports it) is left alone here.
+      { type: 'text', id: 't3', text: '', box: [0, 0, 10, 10], anchor: { to: 'card', side: 'middle' as never } },
+      { type: 'text', id: 't4', text: '', anchor: { to: 'card', side: 'top' } },
+    ])).toEqual([
+      "component t1: anchor to 'ghost': no component 'ghost'",
+      "component t2: anchor to 'loose': 'loose' has no box",
+    ]);
+  });
+
+  it('report an anchor cycle once, with its path, and nothing that depends on it', () => {
+    expect(errorsOf([
+      { type: 'text', id: 'a', text: '', box: [0, 0, 10, 10], anchor: { to: 'b', side: 'top' } },
+      { type: 'text', id: 'b', text: '', box: [0, 0, 10, 10], anchor: { to: 'a', side: 'top' } },
+      { type: 'text', id: 'c', text: '', box: [0, 0, 10, 10], anchor: { to: 'a', side: 'top' } },
+      { type: 'wire', id: 'w', a: 'b@left', c: [0, 0], b: [1, 1] },
+      { type: 'box', id: 'host', box: [0, 0, 10, 10], anchor: { to: 'b', side: 'top' }, children: [{ type: 'text', id: 'kid', text: '', box: [0, 0, 1, 1] }] },
+      { type: 'wire', id: 'w2', a: 'kid@left', c: [0, 0], b: [1, 1] },
+    ])).toEqual(['component a: anchor cycle a → b → a']);
+  });
+});
