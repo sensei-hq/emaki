@@ -67,6 +67,19 @@ describe('near-miss wire ends', () => {
       expect(rule(checkSceneGeometry(scene([card, wire(a as [number, number] | string)])), 'near-miss')).toEqual([]);
   });
 
+  it('looks through a container to the box inside it the end is aimed at (a button on a card)', () => {
+    // The website's share scene: the Share button sits on the preview card; the wire starts 12 px past its right edge,
+    // which is still inside the card.
+    const ps = checkSceneGeometry(scene([
+      text('share-prev', [900, 170, 600, 600]),
+      text('share-btn', [1270, 690, 122, 58]),
+      { type: 'wire', id: 'share-fly', a: [1404, 720], c: [1500, 600], b: [1580, 450] },
+    ]));
+    expect(rule(ps, 'near-miss')).toEqual([
+      { rule: 'near-miss', level: 'problem', orientation: 'landscape', t: 0, ids: ['share-fly', 'share-btn'], detail: "end a stops 12 px short of share-btn's right edge" },
+    ]);
+  });
+
   it('measures against the nearest box only, and never against another wire', () => {
     const ps = checkSceneGeometry(scene([card, text('far', [560, 380, 20, 20]), wire([588, 500]), wire([590, 300], 'v')]));
     expect(rule(ps, 'near-miss').map((p) => p.ids)).toEqual([['w', 'card']]);
