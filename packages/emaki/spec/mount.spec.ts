@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureLocales, fontsReady, loadFilm, mountScene, setFontStack, useSource, type FilmJson, type FilmSource, type SceneSpec } from '../src/index.js';
 import { filmStrings } from '../src/mount.js';
+import { mountJsonScene } from '../src/renderer.js';
 
 const film: FilmJson = {
   title: 'T',
@@ -170,5 +171,37 @@ describe('fontsReady', () => {
   it('returns at once where the document has no font loading', async () => {
     Object.defineProperty(document, 'fonts', { configurable: true, value: undefined });
     await expect(fontsReady()).resolves.toBeUndefined();
+  });
+});
+
+describe('declared boxes', () => {
+  const at = (host: HTMLElement, sel: string) => {
+    const s = host.querySelector<HTMLElement>(sel)!.style;
+    return [s.position, s.left, s.top, s.width, s.height, s.boxSizing];
+  };
+  const placed = ['absolute', '1270px', '690px', '134px', '58px', 'border-box'];
+
+  it('lay out their component at that position and size, whatever its content or own style', () => {
+    const host = document.createElement('div');
+    mountJsonScene(host, {
+      components: [
+        { type: 'text', id: 'share-btn', text: 'Share', style: 'left:5px;color:red', box: [1270, 690, 134, 58] },
+        { type: 'box', id: 'card', box: [1270, 690, 134, 58], children: [{ type: 'text', id: 'in', text: 'x' }] },
+        { type: 'head', id: 'hd', line: 'A line', box: [1270, 690, 134, 58] },
+        { type: 'checks', id: 'ck', items: ['a'], box: [1270, 690, 134, 58] },
+        { type: 'raw', id: 'pic', html: '<i class="dot"></i>', box: [1270, 690, 134, 58] },
+      ],
+      tracks: [],
+    }, { W: 1920, H: 1080 });
+    for (const sel of ['.share-btn', '.card', '.hd', '.ck', '.pic']) expect(at(host, sel)).toEqual(placed);
+    expect(host.querySelector<HTMLElement>('.share-btn')!.style.color).toBe('red');
+    // Raw markup gets a wrapper carrying the box (and the component's id as its class).
+    expect(host.querySelector('.pic > .dot')).not.toBeNull();
+  });
+
+  it('leave components without a box exactly as they were', () => {
+    const host = document.createElement('div');
+    mountJsonScene(host, { components: [{ type: 'text', id: 't', text: 'x', style: 'left:5px' }, { type: 'raw', id: 'r', html: '<i></i>' }], tracks: [] }, { W: 1920, H: 1080 });
+    expect(host.querySelector('.json-cam')!.innerHTML).toBe('<p class="t" style="left:5px">x</p><i></i>');
   });
 });
