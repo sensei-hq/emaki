@@ -227,3 +227,17 @@ describe('references', () => {
     expect(() => mountJsonScene(document.createElement('div'), spec, { W: 1920, H: 1080 })).toThrow("component w: end a 'ghost@left': no component 'ghost'");
   });
 });
+
+describe('portrait boxes', () => {
+  it('lay out a hoisted component on the portrait stage', () => {
+    const host = document.createElement('div');
+    mountJsonScene(host, {
+      components: [{ type: 'text', id: 'title', text: 'T', box: [100, 100, 600, 80], portraitBox: [40, 1600, 1000, 120] }, { type: 'text', id: 'pic', text: '' }],
+      tracks: [],
+      portrait: { hoist: ['.title'], frame: [0, 1200], crop: [0, 0, 1920, 1080] },
+    }, { W: 1080, H: 1920 });
+    const s = host.querySelector<HTMLElement>('.title')!.style;
+    expect([s.left, s.top, s.width, s.height]).toEqual(['40px', '1600px', '1000px', '120px']);
+    expect(host.querySelector('.ground > .title')).not.toBeNull();
+  });
+});
