@@ -52,8 +52,10 @@ at 100% for `packages/*/src`.
 
 ## 5. Text fit (optional fonts)
 
-- [ ] 5.1 Add fontkit as an optional dependency of emaki-cli and a `fonts` entry in the film/project config; verify
+- [x] 5.1 Add fontkit as an optional dependency of emaki-cli and a `fonts` entry in the film/project config; verify
       config parsing in `config` specs
+      (Project config: `emaki.config.json` `fonts: [{ family, weight, file }]`, one list for every film; fontkit is an
+      optional peer, a dev dependency at the root; specs in `packages/emaki-cli/spec/fonts.spec.js`.)
 - [ ] 5.2 Measure single-line and wrapped text against a box's inner size using a committed test font; verify the
       "too narrow" scenario and the one-note skip without fonts
 

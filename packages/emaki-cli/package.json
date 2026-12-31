@@ -20,7 +20,7 @@
     "postpublish": "rm -f LICENSE"
   },
   "dependencies": { "@senseihq/emaki": "workspace:*", "@senseihq/emaki-posting": "workspace:*", "sade": "^1.8.1" },
-  "peerDependencies": { "playwright": ">=1.40" },
-  "peerDependenciesMeta": { "playwright": { "optional": true } },
+  "peerDependencies": { "fontkit": ">=2.0", "playwright": ">=1.40" },
+  "peerDependenciesMeta": { "fontkit": { "optional": true }, "playwright": { "optional": true } },
   "publishConfig": { "access": "public" }
 }
