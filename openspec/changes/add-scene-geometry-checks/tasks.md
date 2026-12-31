@@ -56,7 +56,7 @@ at 100% for `packages/*/src`.
       config parsing in `config` specs
       (Project config: `emaki.config.json` `fonts: [{ family, weight, file }]`, one list for every film; fontkit is an
       optional peer, a dev dependency at the root; specs in `packages/emaki-cli/spec/fonts.spec.js`.)
-- [ ] 5.2 Measure single-line and wrapped text against a box's inner size using a committed test font; verify the
+- [x] 5.2 Measure single-line and wrapped text against a box's inner size using a committed test font; verify the
       "too narrow" scenario and the one-note skip without fonts
 
 ## 6. emaki validate

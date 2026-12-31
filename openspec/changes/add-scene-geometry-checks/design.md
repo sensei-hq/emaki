@@ -51,10 +51,14 @@
    `{ rule, film, scene, orientation, t, ids, detail }`. `emaki validate` formats them as lines like its existing film
    checks. New rules are added without touching the others.
 
-6. **Text fit uses font files, not a browser.** fontkit reads the film's font files (from the film config) and measures
-   advance widths with kerning at the declared family/weight/size; wrapped text is broken greedily at the box's inner
-   width and compared by line count × line height. Loaded only when fonts are configured, so the core stays
-   dependency-free. *Alternative:* canvas `measureText` in Node — needs a native canvas build; rejected.
+6. **Text fit uses font files, not a browser.** fontkit reads the project's font files (`emaki.config.json` `fonts`)
+   and measures advance widths with kerning at the declared family/weight/size; wrapped text is broken greedily at the
+   box's inner width and compared by line count × line height. Loaded only when fonts are configured, so the core stays
+   dependency-free: the core rule takes a `measure(text, font)` function and the CLI builds it. *Alternative:* canvas
+   `measureText` in Node — needs a native canvas build; rejected.
+   The font and padding a text is measured with are declared on the component (`font: { family, weight, size,
+   lineHeight, wrap }`, `pad`) and, like a box, written as its inline style (decision 1), so the measured text and the
+   drawn text cannot disagree; reading them from the scene CSS is a non-goal. (Added while implementing 5.2.)
 
 7. **Render parity reuses the CLI's capture browser.** For each scene at its settled end: wait for the film's font faces
    (`document.fonts.load` per face, then `document.fonts.ready`), then compare each declared id's

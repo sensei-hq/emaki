@@ -6,7 +6,7 @@ export * from './scene-schema.js';
 export { evaluateScene, motionEnd, validateScene, localizeScene, sceneKeys, registerLogo, mountJsonScene, renderComponent, layoutComponents } from './renderer.js';
 export { boxOf, portraitTransform, resolveScene, sceneBoxes, sidePoint, toPortrait, type PortraitTransform } from './geometry.js';
 export { checkedTimes, frameAt, type FrameBox, type FrameOptions } from './geometry-frame.js';
-export { checkSceneGeometry, type GeometryOptions, type GeometryProblem } from './geometry-checks.js';
+export { checkSceneGeometry, checkTextFit, type GeometryOptions, type GeometryProblem, type Measure } from './geometry-checks.js';
 export * from './registry.js';
 export * from './mount.js';
 export { pageMode } from './mode.js';

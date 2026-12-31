@@ -53,8 +53,13 @@ const wordSpans = (ws: string[], cls: string) =>
 
 /** A declared box as inline layout (scene-geometry): it is where the component is drawn, not an annotation. */
 const boxCss = (b: Box) => `position:absolute;left:${b[0]}px;top:${b[1]}px;width:${b[2]}px;height:${b[3]}px;box-sizing:border-box`;
-/** The component's own style, then its declared box (the box wins over a position the style also sets). */
-const styleOf = (c: { style?: string } & Declared) => [c.style, c.box && boxCss(c.box)].filter(Boolean).join(';');
+/** Declared type and padding as inline style: what the text fit measured with is what is drawn. */
+const typeCss = ({ font: f, pad }: Declared) => [
+  f && `font-family:${/^[\w-]+$/.test(f.family) ? f.family : `'${f.family}'`};font-weight:${f.weight ?? 400};font-size:${f.size}px;line-height:${f.lineHeight ?? 1.2}${f.wrap === false ? ';white-space:nowrap' : ''}`,
+  pad !== undefined && `padding:${(Array.isArray(pad) ? pad : [pad]).map((n) => `${n}px`).join(' ')}`,
+];
+/** The component's own style, then its declared type and box (they win over what the style also sets). */
+const styleOf = (c: { style?: string } & Declared) => [c.style, ...typeCss(c), c.box && boxCss(c.box)].filter(Boolean).join(';');
 
 // W.head (shared.js), with the line pre-split into word spans so showHead addresses them by index.
 // Text is plain (escaped); words with markup stay in .js scenes until the catalog covers them.

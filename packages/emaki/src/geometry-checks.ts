@@ -3,7 +3,7 @@
 import { checkedTimes, frameAt, type FrameBox } from './geometry-frame.js';
 import { flatComponents, portraitTransform, resolveScene, sceneBoxes } from './geometry.js';
 import { motionEnd, trackEnd, validateScene } from './renderer.js';
-import type { Box, ComponentSpec, SceneSpec, TrackSpec } from './scene-schema.js';
+import type { Box, ComponentSpec, SceneSpec, TextSpec, TrackSpec } from './scene-schema.js';
 
 /** One finding: a problem fails validation, a note says what was not checked. */
 export interface GeometryProblem {
@@ -154,7 +154,40 @@ function order({ raw, spec }: Context): GeometryProblem[] {
   });
 }
 
-const RULES: ((c: Context) => GeometryProblem[])[] = [margin, nearMiss, overlap, series, order];
+const quote = (s: string) => `"${s.length > 30 ? `${s.slice(0, 29)}…` : s}"`;
+
+/** Declared text set in its declared font fits its box: one line within the inner width (wrap: false), or wrapped
+ *  greedily at the inner width within the inner height. Needs a measure over the font files; notes when it has none. */
+export function checkTextFit(spec: SceneSpec, opts: { measure?: Measure } = {}): GeometryProblem[] {
+  const at = { orientation: 'landscape' as const, t: motionEnd(spec) };
+  const boxes = sceneBoxes(spec.components);
+  const texts = flatComponents(spec.components).filter((c): c is TextSpec => c.type === 'text' && !!c.font && boxes.has(c.id));
+  if (!texts.length) return [];
+  if (!opts.measure) return [{ ...problem('text-fit', at, [], 'text fit skipped: no font files configured'), level: 'note' }];
+  return texts.flatMap((c) => {
+    const f = c.font!, weight = f.weight ?? 400, [, , w, h] = boxes.get(c.id)!;
+    const [pv, ph] = Array.isArray(c.pad) ? c.pad : [c.pad ?? 0, c.pad ?? 0];
+    const innerW = w - 2 * ph, innerH = h - 2 * pv, type = `${f.size} px ${f.family} ${weight}`;
+    const width = (s: string) => opts.measure!(s, { family: f.family, weight, size: f.size });
+    const words = (c.html ? c.text.replace(/<[^>]*>/g, '') : c.text).trim().split(/\s+/);
+    const all = words.join(' ');
+    if (width(all) === undefined) return [{ ...problem('text-fit', at, [c.id], `no font file for ${f.family} ${weight}`), level: 'note' }];
+    const wide = (s: string) => problem('text-fit', at, [c.id], `${quote(s)} is ${px(width(s)!)} px wide at ${type}; the box holds ${px(innerW)} px`);
+    if (f.wrap === false) return width(all)! > innerW + 0.5 ? [wide(all)] : [];
+    const tooWide = words.find((x) => width(x)! > innerW + 0.5);
+    if (tooWide) return [wide(tooWide)];
+    let lines = 1, line = words[0];
+    for (const x of words.slice(1)) {
+      if (width(`${line} ${x}`)! > innerW + 0.5) { lines++; line = x; } else line = `${line} ${x}`;
+    }
+    const tall = lines * f.size * (f.lineHeight ?? 1.2);
+    return tall > innerH + 0.5
+      ? [problem('text-fit', at, [c.id], `${quote(all)} wraps to ${lines} lines (${px(tall)} px) at ${type}; the box holds ${px(innerH)} px`)]
+      : [];
+  });
+}
+
+const RULES: ((c: Context) => GeometryProblem[])[] = [margin, nearMiss, overlap, series, order, ({ spec, opts }) => checkTextFit(spec, opts)];
 
 /** Keeps the first finding per rule, orientation and ids (a box too close at every checked time is one problem). */
 function firstOf(ps: GeometryProblem[]): GeometryProblem[] {

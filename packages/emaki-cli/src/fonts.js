@@ -15,7 +15,16 @@ export function fontFiles(p) {
 	})
 }
 
-/** A measure over the font files (undefined without any), through fontkit. */
-export async function fontMeasure(_entries, _load) {
-	throw new Error('not implemented')
+/** A measure over the font files (undefined without any), through fontkit: a text's advance width in px, set in the
+ *  family's file nearest the weight asked for. */
+export async function fontMeasure(entries, load = () => import('fontkit')) {
+	if (!entries.length) return undefined
+	const fontkit = await load().then((m) => m.default ?? m, () => die('fonts are configured in emaki.config.json but fontkit is not installed: npm i -D fontkit'))
+	const fonts = entries.map((e) => ({ ...e, font: fontkit.openSync(e.file) }))
+	return (text, { family, weight, size }) => {
+		const of = fonts.filter((f) => f.family === family)
+		if (!of.length) return undefined
+		const { font } = of.reduce((a, b) => (Math.abs(b.weight - weight) < Math.abs(a.weight - weight) ? b : a))
+		return (font.layout(text).advanceWidth * size) / font.unitsPerEm
+	}
 }

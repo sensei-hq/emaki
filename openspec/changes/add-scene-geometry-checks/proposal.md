@@ -24,8 +24,9 @@ a DOM; with the boxes declared too, the geometry becomes arithmetic that can be 
   - boxes visible at the same time do not overlap unless one contains the other or they share a declared layer;
   - boxes in a declared `series` have one size and even gaps;
   - nothing appears before what it points at (a wire or tag is visible no earlier than its target).
-- **Optional text fit.** When the film's font files are given, each declared box with text is checked to hold its text
-  at its font size, by font metrics (no browser). Without fonts the check is skipped with a note.
+- **Optional text fit.** When the project's font files are given, each declared box with text and a declared `font`
+  (family, weight, size, line height; `pad` for its padding, both set inline like the box) is checked to hold its
+  text, by font metrics (no browser). Without fonts the check is skipped with a note.
 - **One render-parity check per film** (browser): with the film's fonts loaded, every declared box renders where it is
   declared (within 1 px). It replaces fine-grained per-film browser assertions.
 - **`emaki validate`** runs the pure checks for every JSON scene; `emaki validate --render` adds the parity check.

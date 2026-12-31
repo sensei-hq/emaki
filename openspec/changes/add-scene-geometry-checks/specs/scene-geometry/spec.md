@@ -121,8 +121,9 @@ A wire, or a component anchored to another, SHALL become visible no earlier than
 
 ### Requirement: Text fits its declared box
 
-When font files are configured, the check SHALL measure each declared box's text at its font family, weight and size
-and report text wider than the box's inner width (single-line) or taller than its inner height (wrapped).
+When font files are configured, the check SHALL measure each declared box's text at its declared font (family,
+weight, size, line height; inner size after its declared padding) and report text wider than the box's inner width
+(single-line) or taller than its inner height (wrapped).
 
 #### Scenario: A button too narrow for its word
 

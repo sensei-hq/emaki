@@ -210,6 +210,9 @@ describe('text fit', () => {
     expect(rule(checkSceneGeometry(scene([para([0, 0, 120, 200], 'aaaa bbbbbbbbbbbb')]), { measure }), 'text-fit')[0].detail)
       .toBe('"bbbbbbbbbbbb" is 120 px wide at 20 px Inter 400; the box holds 100 px');
     expect(rule(checkSceneGeometry(scene([para([0, 0, 120, 200], 'aaaa bbbb cccc')]), { measure }), 'text-fit')).toEqual([]);
+    // Line height 1.2 by default, no padding: two 24 px lines do not fit 40 px.
+    const plain = text('q', [0, 0, 100, 40], { text: 'aaaa bbbb cccc', font: { family: 'Inter', size: 20 } });
+    expect(rule(checkSceneGeometry(scene([plain]), { measure }), 'text-fit')[0].detail).toBe('"aaaa bbbb cccc" wraps to 2 lines (48 px) at 20 px Inter 400; the box holds 40 px');
   });
 
   it('measures the words of html text, and shortens a long quote', () => {
