@@ -11,7 +11,7 @@ at 100% for `packages/*/src`.
 - [x] 1.2 Mount a declared box as inline `position:absolute;left;top;width;height;box-sizing:border-box`; verify in
       `mount.spec.ts` that the element's style carries the box and that a scene without boxes renders unchanged
       (existing `renderer-golden` snapshots stay identical)
-- [ ] 1.3 Implement `boxOf(component)` for node, logo, bars and wire (implicit) and declared HTML boxes; verify the
+- [x] 1.3 Implement `boxOf(component)` for node, logo, bars and wire (implicit) and declared HTML boxes; verify the
       node example from the spec ([1652, 352, 96, 96]) and one case per component type in a new `geometry.spec.ts`
 
 ## 2. Reference resolution
