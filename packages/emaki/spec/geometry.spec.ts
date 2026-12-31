@@ -1,7 +1,8 @@
 // The scene's geometry from its data alone (scene-geometry): boxes declared or implied by each component, references
 // resolved to numbers, the portrait mapping, and the pure checks over them. No DOM.
 import { describe, expect, it } from 'vitest';
-import { boxOf, resolveScene, sceneBoxes } from '../src/geometry.js';
+import { boxOf, portraitTransform, resolveScene, sceneBoxes, toPortrait } from '../src/geometry.js';
+import { mountJsonScene } from '../src/renderer.js';
 import type { ComponentSpec, SceneSpec, TextSpec, WireSpec } from '../src/scene-schema.js';
 
 describe('boxes', () => {
@@ -171,5 +172,26 @@ describe('containing blocks', () => {
       { type: 'box', id: 'col', children: [{ type: 'text', id: 'tag', text: '', box: [0, 0, 20, 20], anchor: { to: 'a', side: 'bottom' } }] },
     ]));
     expect((find(spec, 'tag') as TextSpec).box).toEqual([110, 140, 20, 20]);
+  });
+});
+
+describe('the portrait mapping', () => {
+  const portrait = { hoist: [], frame: [100, 600] as [number, number], crop: [100, 50, 800, 400] as [number, number, number, number] };
+
+  it('scales the crop band into the frame inside a 48 px side gutter, centred', () => {
+    // (1080 − 2·48) / 800 = 1.23 is narrower than 600 / 400 = 1.5.
+    expect(portraitTransform(portrait, 1080)).toEqual({ s: 1.23, x: -75, y: -7.5, top: 100, width: 1080, height: 600 });
+    // Without a gutter: the width fills the frame (the mapping JSON scenes had before).
+    expect(portraitTransform(portrait, 1080, 0).s).toBe(1.35);
+  });
+
+  it('maps a stage box into frame coordinates', () => {
+    expect(toPortrait([100, 50, 800, 400], portraitTransform(portrait, 1080))).toEqual([48, 54, 984, 492]);
+  });
+
+  it('is what the mount applies', () => {
+    const host = document.createElement('div');
+    mountJsonScene(host, { components: [{ type: 'text', id: 't', text: 'x' }], tracks: [], portrait }, { W: 1080, H: 1920 });
+    expect(host.querySelector<HTMLElement>('.pt-inner')!.style.transform).toBe('translate(-75.0px,-7.5px) scale(1.2300)');
   });
 });

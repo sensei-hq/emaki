@@ -1,6 +1,6 @@
 // A scene's geometry as data (scene-geometry): the boxes components declare or imply, references between them
 // ("id@side" wire ends, anchors) resolved to numbers, and the one portrait mapping. Pure: no DOM.
-import type { Box, ComponentSpec, SceneSpec, Side } from './scene-schema.js';
+import type { Box, ComponentSpec, PortraitSpec, SceneSpec, Side } from './scene-schema.js';
 
 export const SIDES: readonly Side[] = ['left', 'right', 'top', 'bottom', 'center'];
 
@@ -155,4 +155,18 @@ export function resolveScene<T extends SceneSpec>(raw: T): { spec: T; errors: st
     }
   }
   return { spec, errors };
+}
+
+/** How the portrait frame shows the stage: stage point (px, py) lands at (x + px·s, y + py·s) inside the frame, which
+ *  sits `top` px down the portrait stage and is `width` × `height`. */
+export interface PortraitTransform { s: number; x: number; y: number; top: number; width: number; height: number }
+
+/** The portrait mapping of a scene's crop band into a frame PW wide, keeping a side gutter. */
+export function portraitTransform(_p: PortraitSpec, _PW: number, _gutter = 48): PortraitTransform {
+  throw new Error('not implemented');
+}
+
+/** A stage box in portrait frame coordinates. */
+export function toPortrait(_b: Box, _t: PortraitTransform): Box {
+  throw new Error('not implemented');
 }
