@@ -43,8 +43,8 @@ at 100% for `packages/*/src`.
 - [x] 4.3 Rule: near-miss wire ends (within 24 px, off the edge beyond 2 px + half stroke); verify the 12 px scenario
 - [x] 4.4 Rule: overlap, except containment or a shared `layer`; verify overlap area is reported and both exceptions
       pass
-- [ ] 4.5 Rule: `series` equal size and even gaps (1 px tolerance); verify the 24/24/31 scenario
-- [ ] 4.6 Rule: order of appearance (a wire or anchored component visible no earlier than its references); verify the
+- [x] 4.5 Rule: `series` equal size and even gaps (1 px tolerance); verify the 24/24/31 scenario
+- [x] 4.6 Rule: order of appearance (a wire or anchored component visible no earlier than its references); verify the
       t=1.2 vs t=1.6 scenario
 - [ ] 4.7 Export `checkSceneGeometry(spec, opts)` returning `{ rule, scene, orientation, t, ids, detail }[]`; document
       it in `docs/llms/packages/emaki.txt` and the authoring rules (boxes, anchors, series, layer) in

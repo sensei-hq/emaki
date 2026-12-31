@@ -2,8 +2,8 @@
 // problems with the orientation, time, ids and numbers. No DOM.
 import { checkedTimes, frameAt, type FrameBox } from './geometry-frame.js';
 import { flatComponents, portraitTransform, resolveScene, sceneBoxes } from './geometry.js';
-import { motionEnd, validateScene } from './renderer.js';
-import type { Box, ComponentSpec, SceneSpec } from './scene-schema.js';
+import { motionEnd, trackEnd, validateScene } from './renderer.js';
+import type { Box, ComponentSpec, SceneSpec, TrackSpec } from './scene-schema.js';
 
 /** One finding: a problem fails validation, a note says what was not checked. */
 export interface GeometryProblem {
@@ -90,7 +90,69 @@ function overlap({ frames, comps }: Context): GeometryProblem[] {
   return out;
 }
 
-const RULES: ((c: Context) => GeometryProblem[])[] = [margin, nearMiss, overlap];
+/** Boxes of one series share one size and even gaps (1 px), along the axis they spread on. */
+function series({ spec, comps }: Context): GeometryProblem[] {
+  const boxes = sceneBoxes(spec.components);
+  const groups = new Map<string, [string, Box][]>();
+  for (const [id, b] of boxes) {
+    const name = (comps.get(id) as { series?: string }).series;
+    if (name !== undefined) groups.set(name, [...(groups.get(name) ?? []), [id, b]]);
+  }
+  const at = { orientation: 'landscape' as const, t: motionEnd(spec) };
+  return [...groups].flatMap(([name, members]) => {
+    if (members.length < 2) return [];
+    const spread = (i: 0 | 1) => Math.max(...members.map(([, b]) => b[i] + b[i + 2] / 2)) - Math.min(...members.map(([, b]) => b[i] + b[i + 2] / 2));
+    const axis = spread(0) >= spread(1) ? 0 : 1;
+    const row = [...members].sort((a, b) => a[1][axis] - b[1][axis]);
+    const found: string[] = [];
+    const [w0, h0] = [row[0][1][2], row[0][1][3]];
+    if (row.some(([, b]) => Math.abs(b[2] - w0) > 1 || Math.abs(b[3] - h0) > 1))
+      found.push(`sizes differ: ${row.map(([id, b]) => `${id} ${px(b[2])} × ${px(b[3])}`).join(', ')}`);
+    const gaps = row.slice(1).map(([, b], i) => b[axis] - row[i][1][axis] - row[i][1][axis + 2]);
+    const mid = [...gaps].sort((a, b) => a - b)[Math.floor((gaps.length - 1) / 2)];
+    if (Math.max(...gaps) - Math.min(...gaps) > 1) {
+      const odd = gaps.flatMap((g, i) => (Math.abs(g - mid) > 1 ? [`${row[i][0]} → ${row[i + 1][0]}`] : []));
+      found.push(`gaps ${gaps.map(px).join(', ')} px (uneven: ${odd.join(', ')})`);
+    }
+    return found.length ? [problem('series', at, row.map(([id]) => id), `series ${name}: ${found.join('; ')}`)] : [];
+  });
+}
+
+/** When each track starts moving (every staggered element), for the order check's search. */
+function starts(tr: TrackSpec): number[] {
+  if ('at' in tr) return [tr.at];
+  if ('t0s' in tr) return tr.t0s;
+  const n = ('count' in tr && tr.count) || 1, gap = ('stagger' in tr && tr.stagger) || 0;
+  return Array.from({ length: n }, (_, k) => tr.t0 + k * gap);
+}
+
+/** Nothing shows before what it points at: a wire before the components its ends name, an anchored component before
+ *  its anchor. A component first shows in the span (between two track starts or ends) where it becomes visible. */
+function order({ raw, spec }: Context): GeometryProblem[] {
+  const boxed = sceneBoxes(spec.components);
+  const pairs = flatComponents(raw.components).flatMap((c): [string, string][] => [
+    ...(c.type === 'wire' ? [c.a, c.b].filter((e): e is string => typeof e === 'string').map((e): [string, string] => [c.id, e.slice(0, e.lastIndexOf('@'))]) : []),
+    ...('anchor' in c && c.anchor ? [[c.id, c.anchor.to] as [string, string]] : []),
+  ]).filter(([who, target]) => boxed.has(who) && boxed.has(target));
+  if (!pairs.length) return [];
+  const marks = [...new Set([0, ...spec.tracks.flatMap((tr) => [...starts(tr), trackEnd(tr, spec)])])].sort((a, b) => a - b);
+  const frames = new Map<number, Map<string, FrameBox>>();
+  const shownAt = (id: string, t: number) => {
+    if (!frames.has(t)) frames.set(t, frameAt(spec, t));
+    return isShown(frames.get(t)!.get(id)!);
+  };
+  const first = (id: string) => marks.find((c, i) => {
+    const next = marks[i + 1] ?? c + 1;
+    return [c + 0.05, (c + next) / 2, next].some((t) => shownAt(id, t));
+  });
+  return pairs.flatMap(([who, target]) => {
+    const [a, b] = [first(who), first(target)];
+    if (a === undefined || (b !== undefined && a >= b - 1e-6)) return [];
+    return [problem('order', { orientation: 'landscape', t: a }, [who, target], `${who} shows at ${a} s, before ${target} (${b === undefined ? 'never shown' : `${b} s`})`)];
+  });
+}
+
+const RULES: ((c: Context) => GeometryProblem[])[] = [margin, nearMiss, overlap, series, order];
 
 /** Keeps the first finding per rule, orientation and ids (a box too close at every checked time is one problem). */
 function firstOf(ps: GeometryProblem[]): GeometryProblem[] {

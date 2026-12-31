@@ -2,7 +2,7 @@
 // ids and numbers, from the data alone.
 import { describe, expect, it } from 'vitest';
 import { checkSceneGeometry, type GeometryProblem } from '../src/geometry-checks.js';
-import type { ComponentSpec, SceneSpec, TrackSpec } from '../src/scene-schema.js';
+import type { ComponentSpec, SceneSpec, TextSpec, TrackSpec } from '../src/scene-schema.js';
 
 const scene = (components: ComponentSpec[], tracks: TrackSpec[] = [], portrait?: SceneSpec['portrait']): SceneSpec => ({ components, tracks, portrait });
 const rule = (ps: GeometryProblem[], name: string) => ps.filter((p) => p.rule === name);
@@ -152,5 +152,16 @@ describe('order of appearance', () => {
       { kind: 'effect', effect: 'growBars', target: '.chart', count: 1, t0s: [0.2], dur: 1, easing: 'eo', base: 10, hs: [5], bs: [0] },
     ]));
     expect(rule(ps, 'order')).toEqual([]);
+  });
+});
+
+describe('order inside boxes and groups', () => {
+  it('follows anchored components nested in a box, and leaves wires in groups alone', () => {
+    const ps = checkSceneGeometry(scene([
+      text('card', [600, 400, 300, 200]),
+      { type: 'box', id: 'col', box: [0, 0, 400, 400], children: [text('tag', [0, 0, 50, 20], { anchor: { to: 'card', side: 'left', gap: 8 } }) as TextSpec] },
+      { type: 'group', id: 'g', children: [{ type: 'wire', id: 'gw', a: 'card@left', c: [0, 0], b: [1, 1] }] },
+    ], [{ kind: 'effect', effect: 'fade', target: '.card', t0: 1 }]));
+    expect(rule(ps, 'order').map((p) => p.ids)).toEqual([['tag', 'card']]);
   });
 });
