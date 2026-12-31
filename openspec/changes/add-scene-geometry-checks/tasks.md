@@ -8,7 +8,7 @@ at 100% for `packages/*/src`.
 - [x] 1.1 Add `box`, `portraitBox`, `anchor`, `series` and `layer` to the HTML component types in `scene-schema.ts`,
       and `validateScene` errors for malformed values (wrong length, negative size); verify with new cases in
       `renderer.spec.ts`
-- [ ] 1.2 Mount a declared box as inline `position:absolute;left;top;width;height;box-sizing:border-box`; verify in
+- [x] 1.2 Mount a declared box as inline `position:absolute;left;top;width;height;box-sizing:border-box`; verify in
       `mount.spec.ts` that the element's style carries the box and that a scene without boxes renders unchanged
       (existing `renderer-golden` snapshots stay identical)
 - [ ] 1.3 Implement `boxOf(component)` for node, logo, bars and wire (implicit) and declared HTML boxes; verify the
