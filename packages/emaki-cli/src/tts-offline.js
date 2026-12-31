@@ -18,6 +18,9 @@ const piper = {
 			const args = ['--model', cfg.model, '--output_file', raw]
 			if (cfg.speaker != null) args.push('--speaker', String(cfg.speaker))
 			if (cfg.length_scale) args.push('--length_scale', String(cfg.length_scale)) // >1 is slower
+			if (cfg.noise_scale) args.push('--noise_scale', String(cfg.noise_scale))
+			if (cfg.noise_w_scale) args.push('--noise_w_scale', String(cfg.noise_w_scale)) // higher varies the prosody
+			if (cfg.sentence_silence) args.push('--sentence_silence', String(cfg.sentence_silence)) // seconds after each sentence
 			sh('piper', args, text)
 			if (!existsSync(raw)) fail('piper wrote nothing')
 			toTake(raw, dst)
