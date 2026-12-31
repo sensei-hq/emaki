@@ -185,9 +185,12 @@ describe('validate', () => {
 		expect(r.lines).toEqual([
 			'film bad: look.css is missing',
 			'film bad: scene a: duplicate component ids',
+			"film bad: scene a: landscape scene (x) at 0 s: component x: unknown type 'undefined'",
+			"film bad: scene a: landscape scene (x) at 0 s: component x: unknown type 'undefined'",
 			'film bad: scene b: no portrait block (needed for 9:16 and article figures)',
 			'film bad: scene b: dur 0 looks wrong',
 			'film bad: scene c: dur 60 looks wrong',
+			'film bad: scene c: (info) not geometry-checked (a JavaScript scene)',
 			'film bad: scene d: no scene-d.json (or .js)',
 			'film bad: the last scene should be "close" (the punchline card is the cover), or film.json should name its cover',
 			'film bad: strings/en.json: missing b.j, b.k',
@@ -209,7 +212,7 @@ describe('validate', () => {
 			'story lone: (info) stories/es/lone.json not translated yet',
 			'story lone: (info) stories/fr/lone.json not translated yet'
 		])
-		expect(r.problems).toBe(18)
+		expect(r.problems).toBe(20)
 		expect(validate(project(d), 'plain').lines).toEqual([
 			'film plain: film.json has a dark block but look.css never styles #stage[data-mode="dark"]',
 			'story plain: (info) en: section nope has no figure (no scene of that id)',

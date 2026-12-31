@@ -1,0 +1,7 @@
+{
+  "components": [
+    { "type": "text", "id": "padded-card", "cls": "card", "text": "{{padded.card}}", "box": [200, 200, 400, 120] }
+  ],
+  "tracks": [{ "kind": "effect", "effect": "fade", "target": ".padded-card", "t0": 0.2 }],
+  "portrait": { "hoist": [], "frame": [400, 1100], "crop": [160, 160, 1400, 760] }
+}

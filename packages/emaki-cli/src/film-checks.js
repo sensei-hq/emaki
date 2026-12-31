@@ -1,7 +1,8 @@
 // The content contracts validate checks: a film's files, scenes, strings and voice lines per locale, and a story's
 // date and bodies. Each check returns its problems as lines; lines prefixed "(info)" are notes, not failures.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
+import { checkSceneGeometry, checkTextFit, localizeScene, registerLogo } from '@senseihq/emaki'
 import { KEY } from './config.js'
 import { exists, load } from './util.js'
 
@@ -35,12 +36,43 @@ function specIssues(spec, used) {
 	]
 }
 
-function sceneIssues(d, s, used) {
+/** One geometry finding as a line: notes as "(info)", then orientation, rule, ids, time and the numbers. */
+const geometryLine = (g) =>
+	`${g.level === 'note' ? '(info) ' : ''}${g.orientation} ${g.rule}${g.ids.length ? ` (${g.ids.join(', ')})` : ''} at ${Number(g.t.toFixed(2))} s: ${g.detail}`
+
+/** A JSON scene's geometry (scene-geometry) in the default locale, and its text fit in the others when a measure is
+ *  given; a JavaScript scene is noted as not checked. */
+function geometryIssues(p, d, film, s, measure) {
+	const sj = join(d, `scene-${s.id}.json`)
+	if (!exists(sj)) return ['(info) not geometry-checked (a JavaScript scene)']
+	const spec = load(sj)
+	if (!spec.components?.length) return []
+	const raw = { ...spec, tracks: spec.tracks ?? [] }, margin = film.geometry?.margin ?? p.cfg.geometry?.margin
+	const strings = (loc) => (exists(p.layout.strings(d, loc)) ? load(p.layout.strings(d, loc)) : {})
+	try {
+		const others = measure ? p.site.locales.filter((l) => l !== p.site.defaultLocale) : []
+		return [
+			...checkSceneGeometry(localizeScene(raw, strings(p.site.defaultLocale)), { dur: s.dur, margin, measure }).map(geometryLine),
+			...others.flatMap((loc) => checkTextFit(localizeScene(raw, strings(loc)), { measure }).filter((g) => g.level === 'problem').map((g) => `${loc}: ${geometryLine(g)}`))
+		]
+	} catch (e) {
+		return [`geometry: ${e.message}`]
+	}
+}
+
+function sceneIssues(p, d, film, s, used, measure) {
 	const sj = join(d, `scene-${s.id}.json`), js = join(d, `scene-${s.id}.js`)
 	if (!exists(sj) && !exists(js)) return [`scene ${s.id}: no scene-${s.id}.json (or .js)`]
 	const out = exists(sj) ? specIssues(load(sj), used) : []
 	if (!(s.dur > 0 && s.dur < 60)) out.push(`dur ${s.dur} looks wrong`)
+	out.push(...geometryIssues(p, d, film, s, measure))
 	return out.map((m) => `scene ${s.id}: ${m}`)
+}
+
+/** The project's brand marks, registered so the checks can lay out logo components. */
+function registerLogos(p) {
+	if (!exists(p.layout.logos)) return
+	for (const f of readdirSync(p.layout.logos).filter((n) => n.endsWith('.svg'))) registerLogo(f.slice(0, -4), readFileSync(join(p.layout.logos, f), 'utf-8'))
 }
 
 const coverIssues = (film) =>
@@ -66,10 +98,12 @@ function localeIssues(L, d, film, loc, used) {
 	return [...stringIssues(load(sp), relative(d, sp), used), ...voiceIssues(L, d, film, loc)]
 }
 
-export function validateFilm(p, slug) {
+/** A film's problems; `measure` (text width from the project's fonts) turns on text fit. */
+export function validateFilm(p, slug, { measure } = {}) {
 	const d = p.filmDir(slug), film = load(join(d, 'film.json')), used = new Set()
+	registerLogos(p)
 	// In this order: the scenes collect the {{keys}} the locales are checked against.
-	const look = lookIssues(d, film), scenes = film.scenes.flatMap((s) => sceneIssues(d, s, used))
+	const look = lookIssues(d, film), scenes = film.scenes.flatMap((s) => sceneIssues(p, d, film, s, used, measure))
 	return [...look, ...scenes, ...coverIssues(film), ...p.site.locales.flatMap((loc) => localeIssues(p.layout, d, film, loc, used))]
 }
 

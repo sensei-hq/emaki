@@ -4,7 +4,8 @@
 //   3. /show/<film>?capture=1 installs window.__show with a timeline, a cover time, seek() and the score,
 //   4. the narration (content/films/<film>/voice/en/*.m4a, `emaki voice-web`) plays in the player and the figures,
 //   5. the chrome's VO toggle cuts the voice (V restores it), figures caption their line, and one film-level
-//      state drives the demo player and its figure (screenshots for each).
+//      state drives the demo player and its figure (screenshots for each),
+//   6. render parity (emaki validate --render) on the geometry-check film: declared boxes render where declared.
 // Failures print as GitHub annotations (visible on the run without signing in) and leave screenshots in test-results/.
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -208,6 +209,14 @@ try {
 	await nar.click(`[data-testid="figure-${fig}"] button[aria-label="Turn sound off"]`)
 	await nar.waitForFunction(() => window.__audio.length > 0 && window.__audio.every((a) => a.paused), null, { timeout: 3000 })
 		.then(() => ok('the figure\'s sound turns off'), () => fail('figure narration kept playing after sound off'))
+
+	// emaki validate --render in real Chromium: the geometry-check film declares its boxes (nested, anchored, with a
+	// declared font and padding); its look widens one of them by 8 px, and only that one is reported.
+	const { renderParity } = await import('../../packages/emaki-cli/src/parity.js')
+	const { project } = await import('../../packages/emaki-cli/src/config.js')
+	const parity = await renderParity(project(process.cwd()), 'geometry-check', { url: base, browser: await chromium.launch() })
+	const widened = ['scene padded: landscape render (padded-card): declared [200, 200, 400, 120], rendered [200, 200, 408, 120]']
+	JSON.stringify(parity) === JSON.stringify(widened) ? ok('render parity: declared boxes render where declared; the widened one is reported') : fail(`render parity ${JSON.stringify(parity)}`)
 
 	errors.length ? fail(`page errors: ${errors.slice(0, 3).join(' | ')}`) : ok('no page errors')
 } catch (e) {

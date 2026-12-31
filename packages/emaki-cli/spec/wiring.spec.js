@@ -34,6 +34,8 @@ vi.mock('../src/stage.js', () => ({ stage: stub('stage') }))
 vi.mock('../src/desk-plan.js', () => ({ productionStatus: stub('productionStatus'), deskRequests: stub('deskRequests'), deskReply: stub('deskReply') }))
 vi.mock('../src/publish.js', () => ({ publish: stub('publish') }))
 vi.mock('../src/carousel.js', () => ({ carousel: stub('carousel') }))
+// setup.js imports parity.js as it loads, before `stub` exists: this stand-in uses the hoisted record directly.
+vi.mock('../src/parity.js', () => ({ renderParity: async (...args) => (steps.calls.push(['renderParity', ...args]), steps.answers.renderParity) }))
 
 class Exit extends Error { constructor(code) { super(`exit ${code}`); this.code = code } }
 
@@ -138,6 +140,18 @@ describe('emaki manifest, validate, migrate and new', () => {
 		expect(bad.out).toMatch(/problem\(s\)$/)
 		const ok = await emaki(tmp(), 'validate')
 		expect([ok.out, ok.code]).toEqual(['ok', 0])
+	})
+
+	it('validate --render adds every film\'s render-parity problems, in the locale and against the site given', async () => {
+		const d = tmp()
+		await emaki(d, 'init', '--framework', 'vanilla')
+		steps.answers.renderParity = ['scene hook: landscape render (tag): declared [1, 2, 3, 4], rendered [1, 2, 9, 4]']
+		const r = await emaki(d, 'validate', '--render', '--locale', 'es', '--url', 'http://localhost:9')
+		expect(r.calls).toEqual([['renderParity', d, 'measure-the-right-work', { locale: 'es', url: 'http://localhost:9' }]])
+		expect(r.out).toBe('film measure-the-right-work: scene hook: landscape render (tag): declared [1, 2, 3, 4], rendered [1, 2, 9, 4]\n1 problem(s)')
+		expect(r.code).toBe(1)
+		steps.answers.renderParity = []
+		expect((await emaki(d, 'validate', 'measure-the-right-work', '--render')).out).toBe('ok')
 	})
 
 	it('migrate moves a site, lists what it kept on a second run, and validates the result', async () => {

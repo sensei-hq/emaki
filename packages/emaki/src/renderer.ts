@@ -3,6 +3,7 @@
 // components' markup in components.ts. Text is localised before mounting (localizeScene): {{key}} placeholders are
 // filled from the film's strings for the active locale.
 import { COMPONENT_TYPES, layoutComponents } from './components.js';
+import { declaredIssues, flatComponents, portraitTransform, resolveScene } from './geometry.js';
 import { ENDS, FRAMES, after, perEffect, tween, type EffectContext, type FrameOp } from './effects.js';
 import type { ComponentSpec, LocalizedSceneSpec, SceneSpec, TrackSpec } from './scene-schema.js';
 
@@ -38,6 +39,7 @@ export function validateScene(spec: SceneSpec): string[] {
   if (!spec.components.length) issues.push('no components');
   const checkComponent = (c: ComponentSpec) => {
     if (!COMPONENT_TYPES.has(c.type)) issues.push(`component ${c.id}: unknown type '${c.type}'`);
+    for (const m of declaredIssues(c)) issues.push(`component ${c.id}: ${m}`);
     if (c.type === 'group') c.children.forEach(checkComponent);
     if (c.type === 'box') (c.children as ComponentSpec[]).forEach(checkComponent);
   };
@@ -45,7 +47,7 @@ export function validateScene(spec: SceneSpec): string[] {
   spec.tracks.forEach((tr, i) => {
     if (tr.kind === 'effect' && !EFFECTS.has(tr.effect)) issues.push(`track ${i}: unknown effect '${(tr as { effect: string }).effect}'`);
   });
-  return issues;
+  return [...issues, ...resolveScene(spec).errors];
 }
 
 /** Throws the spec's authoring errors, all of them in one message. */
@@ -66,10 +68,12 @@ export function evaluateScene(spec: SceneSpec, t: number, opts: { locale?: strin
  *  the camera push (a slow drift sized to fill the scene, fine to cut away from). Pass a localised spec: word counts
  *  set when text arrives. Scene seconds. */
 export function motionEnd(spec: SceneSpec): number {
-  const ctx: EffectContext = { spec, locale: 'en-US' };
-  const end = (tr: TrackSpec): number =>
-    tr.kind === 'tween' ? tr.t1 + after(tr.count, tr.stagger) : perEffect(ENDS, tr, 0, ctx)!;
-  return spec.tracks.reduce((m, tr) => Math.max(m, end(tr)), 0);
+  return spec.tracks.reduce((m, tr) => Math.max(m, trackEnd(tr, spec)), 0);
+}
+
+/** When one track of the spec stops moving (0 for the camera push: background motion). */
+export function trackEnd(tr: TrackSpec, spec: SceneSpec): number {
+  return tr.kind === 'tween' ? tr.t1 + after(tr.count, tr.stagger) : perEffect(ENDS, tr, 0, { spec, locale: 'en-US' })!;
 }
 
 // ── Mount (thin DOM layer; Playwright's coverage, not unit) ───────────────────────────────
@@ -82,19 +86,24 @@ function addStyle(host: HTMLElement, css: string | undefined) {
   host.appendChild(st);
 }
 
-// W.portrait (shared.js), ported to the mount host: lift hoisted words out, frame the crop band.
-function applyPortrait(host: HTMLElement, ground: HTMLElement, spec: NonNullable<SceneSpec['portrait']>, PW: number) {
+// W.portrait (shared.js), ported to the mount host: lift hoisted words out, frame the crop band. A hoisted component's
+// portraitBox is its layout on the portrait stage.
+function applyPortrait(host: HTMLElement, ground: HTMLElement, spec: NonNullable<SceneSpec['portrait']>, PW: number, cs: ComponentSpec[]) {
   const lifted = spec.hoist.flatMap((s) => [...ground.querySelectorAll(s)]);
+  const boxes = new Map(flatComponents(cs).flatMap((c) => ('portraitBox' in c && c.portraitBox ? [[c.id, c.portraitBox] as const] : [])));
+  for (const el of lifted) {
+    const b = [...el.classList].map((c) => boxes.get(c)).find(Boolean);
+    if (b) Object.assign((el as HTMLElement).style, { position: 'absolute', left: `${b[0]}px`, top: `${b[1]}px`, width: `${b[2]}px`, height: `${b[3]}px`, boxSizing: 'border-box' });
+  }
   const inner = document.createElement('div');
   inner.className = 'pt-inner';
   [...ground.children].forEach((el) => { if (!lifted.includes(el)) inner.appendChild(el); });
-  const [fy, fh] = spec.frame, [cx, cy, cw, ch] = spec.crop;
-  const s = Math.min(PW / cw, fh / ch);
+  const { s, x, y, top, height } = portraitTransform(spec, PW);
   const frame = document.createElement('div');
   frame.className = 'pt-frame';
-  frame.style.cssText = `position:absolute;left:0;top:${fy}px;width:${PW}px;height:${fh}px;overflow:hidden`;
+  frame.style.cssText = `position:absolute;left:0;top:${top}px;width:${PW}px;height:${height}px;overflow:hidden`;
   inner.style.cssText = 'position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transform:translate(' +
-    `${((PW - cw * s) / 2 - cx * s).toFixed(1)}px,${((fh - ch * s) / 2 - cy * s).toFixed(1)}px) scale(${s.toFixed(4)})`;
+    `${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(4)})`;
   frame.appendChild(inner);
   ground.appendChild(frame);
   lifted.forEach((el) => ground.appendChild(el));
@@ -124,8 +133,10 @@ function applyOp(host: HTMLElement, o: FrameOp) {
  *  `strings` fills {{key}} placeholders; `locale` picks the spec's per-locale CSS and number format; `dir` sets the
  *  text direction (rtl languages). */
 export function mountJsonScene(host: HTMLElement, raw: LocalizedSceneSpec, opts: { W: number; H: number; locale?: string; strings?: Record<string, string>; dir?: 'ltr' | 'rtl' }) {
-  const spec = opts.strings ? localizeScene(raw, opts.strings) : raw;
-  assertValid(spec);
+  const localized = opts.strings ? localizeScene(raw, opts.strings) : raw;
+  assertValid(localized);
+  // References ("id@side", anchors) become numbers once, after the strings are in.
+  const { spec } = resolveScene(localized);
   host.innerHTML = '';
   const laid = layoutComponents(spec.components);
   const ground = document.createElement('div');
@@ -133,7 +144,7 @@ export function mountJsonScene(host: HTMLElement, raw: LocalizedSceneSpec, opts:
   ground.innerHTML = `<div class="cam json-cam">${laid.cam}</div>${laid.ground}`;
   host.appendChild(ground);
   addStyle(host, spec.css);
-  if (spec.portrait && opts.H > opts.W) applyPortrait(host, ground, spec.portrait, opts.W);
+  if (spec.portrait && opts.H > opts.W) applyPortrait(host, ground, spec.portrait, opts.W, spec.components);
   addStyle(host, localeCss(raw, opts.locale));
   if (opts.dir) host.setAttribute('dir', opts.dir);
   return {

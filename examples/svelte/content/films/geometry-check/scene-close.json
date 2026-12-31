@@ -1,0 +1,5 @@
+{
+  "components": [{ "type": "text", "id": "close-title", "text": "{{close.title}}", "style": "position:absolute;left:200px;top:480px;font-size:72px" }],
+  "tracks": [],
+  "portrait": { "hoist": [], "frame": [400, 1100], "crop": [160, 160, 1400, 760] }
+}

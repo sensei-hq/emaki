@@ -1,0 +1,7 @@
+#stage { --board:#F3F0E9; --tile:#FCFAF6; --hair:#DCD7CD; --second:#1F1916; color:var(--second); font-family:var(--sans, system-ui, sans-serif) }
+.ground { position:absolute; inset:0; background:var(--board) }
+.cam { position:absolute; inset:0; transform-origin:960px 540px }
+.card { background:var(--tile); box-shadow:0 0 0 2px var(--hair); border-radius:18px; padding:24px; font-size:32px }
+.btn { border-radius:999px; background:var(--second); color:var(--tile); text-align:center }
+/* The mistake render parity exists to catch: a rule that changes a declared box's size (here, 4 px each side). */
+.padded-card { box-sizing:content-box !important; padding:0 4px }

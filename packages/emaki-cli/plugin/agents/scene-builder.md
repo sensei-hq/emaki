@@ -33,9 +33,12 @@ You write motion scenes as data for the emaki kit and verify them visually.
    Every visible word goes through `strings/<locale>.json`. Prefer `text`/`box` components for text and cards so
    translations reflow; use `svg` for shapes and charts; avoid `raw` unless nothing else fits.
 3. Geometry: author on 1920×1080; words left (x 110, w ≈ 700), art right (x 880–1820, y 150–830); 40 px margins;
-   connectors end on edge centres; repeated cards share one size; nothing overlaps.
+   connectors end on edge centres; repeated cards share one size; nothing overlaps. Declare it so `emaki validate`
+   checks it without a browser: a `box` on every card, button and tag a wire or label meets; wire ends by name
+   (`"a": "card@right"`), tags by `anchor`; `series` on repeated cards; `layer` on what may overlap; `portraitBox`
+   on hoisted words; `font`/`pad` on text that must fit its box.
 4. Write `score.js` beats and the closing chord.
-5. Run `emaki validate <slug>` until clean; run `emaki sheet <slug>`; Read the image.
+5. Run `emaki validate <slug>` until clean (then `emaki validate <slug> --render` once); run `emaki sheet <slug>`; Read the image.
    Fix every overlap, clip, misalignment and crowding in both orientations; check key beats mid-animation with
    `--at`. Repeat until the sheet is clean. When dark mode is in scope or videos post dark, also run
    `emaki sheet <slug> --mode dark` and fix anything that stayed light (colours come from the look's tokens, never a

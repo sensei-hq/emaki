@@ -1,0 +1,102 @@
+{
+  "components": [
+    {
+      "type": "box",
+      "id": "clean-card",
+      "cls": "card",
+      "box": [
+        200,
+        200,
+        640,
+        360
+      ],
+      "children": [
+        {
+          "type": "text",
+          "id": "clean-title",
+          "text": "{{clean.title}}",
+          "box": [
+            24,
+            24,
+            400,
+            48
+          ]
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "clean-btn",
+      "cls": "btn",
+      "text": "{{clean.btn}}",
+      "box": [
+        0,
+        0,
+        160,
+        56
+      ],
+      "anchor": {
+        "to": "clean-card",
+        "side": "right",
+        "gap": 40
+      },
+      "font": {
+        "family": "Inter",
+        "weight": 600,
+        "size": 24,
+        "wrap": false
+      },
+      "pad": [
+        14,
+        24
+      ]
+    },
+    {
+      "type": "wire",
+      "id": "clean-wire",
+      "a": "clean-btn@right",
+      "c": [
+        1300,
+        380
+      ],
+      "b": [
+        1500,
+        380
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "kind": "effect",
+      "effect": "fade",
+      "target": ".clean-card",
+      "t0": 0.2
+    },
+    {
+      "kind": "effect",
+      "effect": "fade",
+      "target": ".clean-btn",
+      "t0": 0.6
+    },
+    {
+      "kind": "effect",
+      "effect": "draw",
+      "target": ".clean-wire",
+      "t0": 0.9,
+      "t1": 1.5
+    }
+  ],
+  "portrait": {
+    "hoist": [],
+    "frame": [
+      400,
+      1100
+    ],
+    "crop": [
+      160,
+      160,
+      1400,
+      760
+    ]
+  }
+}

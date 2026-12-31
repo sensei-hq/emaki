@@ -1,7 +1,7 @@
 // The JSON scene's components as markup: ports of the W builders (the catalog test checks them against shared.js),
 // one renderer per component type, split into the SVG and HTML layers. Pure string building, no DOM.
 import { K } from './effects.js';
-import type { BarsSpec, ComponentSpec, HeadSpec, LogoSpec, NodeSpec } from './scene-schema.js';
+import type { BarsSpec, Box, ComponentSpec, Declared, HeadSpec, LogoSpec, NodeSpec } from './scene-schema.js';
 
 // W.glyph (shared.js): the tile glyphs, drawn with a stroke style `s` or a fill style `f`. Anything else is a wave.
 const GLYPHS: Record<string, (s: string, f: string) => string> = {
@@ -51,10 +51,20 @@ const board = (id: string) =>
 const wordSpans = (ws: string[], cls: string) =>
   ws.map((w, i) => `<span class="${cls}" style="display:inline-block;white-space:pre">${w}${i < ws.length - 1 ? ' ' : ''}</span>`).join('');
 
+/** A declared box as inline layout (scene-geometry): it is where the component is drawn, not an annotation. */
+const boxCss = (b: Box) => `position:absolute;left:${b[0]}px;top:${b[1]}px;width:${b[2]}px;height:${b[3]}px;box-sizing:border-box;margin:0`;
+/** Declared type and padding as inline style: what the text fit measured with is what is drawn. */
+const typeCss = ({ font: f, pad }: Declared) => [
+  f && `font-family:${/^[\w-]+$/.test(f.family) ? f.family : `'${f.family}'`};font-weight:${f.weight ?? 400};font-size:${f.size}px;line-height:${f.lineHeight ?? 1.2}${f.wrap === false ? ';white-space:nowrap' : ''}`,
+  pad !== undefined && `padding:${(Array.isArray(pad) ? pad : [pad]).map((n) => `${n}px`).join(' ')}`,
+];
+/** The component's own style, then its declared type and box (they win over what the style also sets). */
+const styleOf = (c: { style?: string } & Declared) => [c.style, ...typeCss(c), c.box && boxCss(c.box)].filter(Boolean).join(';');
+
 // W.head (shared.js), with the line pre-split into word spans so showHead addresses them by index.
 // Text is plain (escaped); words with markup stay in .js scenes until the catalog covers them.
 const head = (c: HeadSpec) =>
-  `<div class="words ${c.id}" style="${c.style ?? ''}">${c.eyebrow ? `<p class="eyebrow">${K.esc(c.eyebrow)}</p>` : ''}` +
+  `<div class="words ${c.id}" style="${styleOf(c)}">${c.eyebrow ? `<p class="eyebrow">${K.esc(c.eyebrow)}</p>` : ''}` +
   `<h2 class="line">${wordSpans(K.esc(c.line).split(' '), 'line-word')}</h2>${c.sub ? `<p class="sub">${K.esc(c.sub)}</p>` : ''}</div>`;
 
 // W.wire (shared.js): a quadratic curve from a to b bending through c.
@@ -62,8 +72,8 @@ const wire = (id: string, a: [number, number], c: [number, number], b: [number, 
   `<path class="${id}" pathLength="1" d="M${a[0]} ${a[1]} Q${c[0]} ${c[1]} ${b[0]} ${b[1]}" style="fill:none;stroke:${color || 'var(--wire)'};stroke-width:6;stroke-linecap:round"/>`;
 
 // W.checks (shared.js): a list of ticked rows.
-const checks = (id: string, items: string[], style?: string) =>
-  `<div class="checks ${id}" style="${style ?? ''}">${items.map((s) => `<div class="chk"><i></i><span>${s}</span></div>`).join('')}</div>`;
+const checks = (id: string, items: string[], style: string) =>
+  `<div class="checks ${id}" style="${style}">${items.map((s) => `<div class="chk"><i></i><span>${s}</span></div>`).join('')}</div>`;
 
 // W.bars (shared.js): code lines as rounded bars.
 const bars = ({ id, x, y, rows, gap, h }: BarsSpec) =>
@@ -85,8 +95,10 @@ function logo({ id, name, x, y, size }: LogoSpec): string {
 }
 
 /** An HTML element of `tag` with the component's class (plus `cls`) and style. */
-const element = (c: { id: string; cls?: string; style?: string }, tag: string, body: string) =>
-  `<${tag} class="${c.id}${c.cls ? ' ' + c.cls : ''}"${c.style ? ` style="${c.style}"` : ''}>${body}</${tag}>`;
+const element = (c: { id: string; cls?: string; style?: string } & Declared, tag: string, body: string) => {
+  const style = styleOf(c);
+  return `<${tag} class="${c.id}${c.cls ? ' ' + c.cls : ''}"${style ? ` style="${style}"` : ''}>${body}</${tag}>`;
+};
 
 type Layers = { svg: string; html: string };
 const svg = (s: string): Layers => ({ svg: s, html: '' });
@@ -97,14 +109,16 @@ type ComponentOf<T extends ComponentSpec['type']> = Extract<ComponentSpec, { typ
 const RENDER: { [T in ComponentSpec['type']]: (c: ComponentOf<T>) => Layers } = {
   board: (c) => svg(board(c.id)),
   node: (c) => svg(c.x !== undefined && c.y !== undefined ? `<g class="${c.id}-pos" transform="translate(${c.x} ${c.y})">${node(c)}</g>` : node(c)),
-  wire: (c) => svg(wire(c.id, c.a, c.c, c.b, c.color)),
+  // Ends given as "id@side" are resolved to points (resolveScene) before anything is drawn.
+  wire: (c) => svg(wire(c.id, c.a as [number, number], c.c, c.b as [number, number], c.color)),
   bars: (c) => svg(bars(c)),
   logo: (c) => svg(logo(c)),
   head: (c) => html(head(c)),
-  checks: (c) => html(checks(c.id, c.items, c.style)),
+  checks: (c) => html(checks(c.id, c.items, styleOf(c))),
   group: (c) => svg(`<g class="${c.id}"${c.style ? ` style="${c.style}"` : ''}>${c.children.map((ch) => renderComponent(ch).svg).join('')}</g>`),
   svg: (c) => svg(c.body),
-  raw: (c) => html(c.html),
+  // Raw markup has no element of its own: a declared box wraps it in one, classed by the component's id.
+  raw: (c) => html(c.box ? element(c, 'div', c.html) : c.html),
   text: (c) => html(element(c, c.tag ?? 'p', c.html ? c.text : c.split ? wordSpans(K.esc(c.text.trim()).split(/\s+/), `${c.id}-w`) : K.esc(c.text))),
   box: (c) => html(element(c, c.tag ?? 'div', c.children.map((ch) => renderComponent(ch as ComponentSpec).html).join(''))),
 };
