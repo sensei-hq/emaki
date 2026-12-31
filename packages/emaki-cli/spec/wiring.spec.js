@@ -34,7 +34,8 @@ vi.mock('../src/stage.js', () => ({ stage: stub('stage') }))
 vi.mock('../src/desk-plan.js', () => ({ productionStatus: stub('productionStatus'), deskRequests: stub('deskRequests'), deskReply: stub('deskReply') }))
 vi.mock('../src/publish.js', () => ({ publish: stub('publish') }))
 vi.mock('../src/carousel.js', () => ({ carousel: stub('carousel') }))
-vi.mock('../src/parity.js', () => ({ renderParity: stub('renderParity') }))
+// setup.js imports parity.js as it loads, before `stub` exists: this stand-in uses the hoisted record directly.
+vi.mock('../src/parity.js', () => ({ renderParity: async (...args) => (steps.calls.push(['renderParity', ...args]), steps.answers.renderParity) }))
 
 class Exit extends Error { constructor(code) { super(`exit ${code}`); this.code = code } }
 

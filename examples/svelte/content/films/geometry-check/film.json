@@ -1,0 +1,11 @@
+{
+  "title": "Geometry check",
+  "look": "A fixture for emaki validate --render (examples/svelte/browser.mjs): one scene lays out as declared, one has a look.css rule that widens a declared box.",
+  "background": "#F3F0E9",
+  "fonts": { "sans": { "family": "Inter", "weights": [400, 600] } },
+  "scenes": [
+    { "id": "clean", "name": "Clean", "dur": 3, "desc": "A card and a button that render where they are declared." },
+    { "id": "padded", "name": "Padded", "dur": 3, "desc": "A card the look widens by 8 px." },
+    { "id": "close", "name": "Close", "dur": 3, "desc": "The end." }
+  ]
+}

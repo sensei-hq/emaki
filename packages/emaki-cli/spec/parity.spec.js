@@ -1,12 +1,20 @@
 // emaki validate --render: each JSON scene in a browser, after the film's fonts load, every declared box compared with
 // where it renders (1 px). The browser here is a stand-in that answers with the boxes a test gives it; the real
 // Chromium run is the example app's browser check (examples/svelte/browser.mjs).
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { init, project } from '../src/api.js'
 import { loadFonts, readBoxes, renderParity } from '../src/parity.js'
+
+// Without a browser or site given, render parity opens the project's own: here those are the stand-ins of `fake`.
+const opened = vi.hoisted(() => ({ browser: null, site: null, url: undefined }))
+vi.mock('../src/show-page.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	chromium: async () => ({ launch: async () => opened.browser }),
+	openSite: async (_p, url) => { opened.url = url; return opened.site }
+}))
 
 const SLUG = 'measure-the-right-work'
 let d, dir
@@ -79,6 +87,33 @@ describe('render parity', () => {
 			'scene hook: landscape render (gone): declared [10, 10, 10, 10], not found on the page',
 			'scene hook: portrait render (hook-head): declared [70, 150, 940, 400], rendered [70, 150, 940, 380]'
 		])
+	})
+
+	it('skips code scenes and scenes without a portrait block, and copes with missing strings and font weights', async () => {
+		const f = join(dir, 'scene-hook.json'), s = JSON.parse(readFileSync(f, 'utf-8'))
+		delete s.portrait
+		s.components.push({ type: 'text', id: 'tag', text: '{{nope}}', box: [800, 500, 100, 40] })
+		writeFileSync(f, JSON.stringify(s))
+		writeFileSync(join(dir, 'scene-pair.js'), "kit.scene('pair', { render() {} })")
+		unlinkSync(join(dir, 'scene-pair.json'))
+		unlinkSync(join(dir, 'strings/es.json'))
+		const film = JSON.parse(readFileSync(join(dir, 'film.json'), 'utf-8'))
+		writeFileSync(join(dir, 'film.json'), JSON.stringify({ ...film, fonts: { body: { family: 'Body' } } }))
+		const { browser, site, log } = fake({ landscape: { tag: [800, 500, 100, 40] } })
+		expect(await renderParity(project(d), SLUG, { browser, site, locale: 'es' })).toEqual([])
+		expect(log.fonts).toEqual([['400 40px "Body"']])
+		writeFileSync(join(dir, 'film.json'), JSON.stringify({ ...film, fonts: undefined }))
+		const again = fake({ landscape: { tag: [800, 500, 100, 40] } })
+		await renderParity(project(d), SLUG, { browser: again.browser, site: again.site })
+		expect(again.log.fonts).toEqual([[]])
+	})
+
+	it('opens the project\'s site (or the url given) and Chromium when none is given', async () => {
+		addTo('hook', { type: 'text', id: 'tag', text: 'x', box: [800, 500, 100, 40] })
+		const { browser, site, log } = fake({ landscape: { tag: [800, 500, 100, 40] } })
+		Object.assign(opened, { browser, site })
+		expect(await renderParity(project(d), SLUG, { url: 'http://localhost:9' })).toEqual([])
+		expect([opened.url, log.urls.length, log.closed]).toEqual(['http://localhost:9', 1, true])
 	})
 
 	it('has nothing to open for a film that declares no boxes', async () => {

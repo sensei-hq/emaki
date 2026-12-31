@@ -64,7 +64,7 @@ at 100% for `packages/*/src`.
 - [x] 6.1 Run the geometry checks for every JSON scene in landscape and portrait from `validateFilm`; list JS scenes as
       `(info) not geometry-checked`; verify a clean fixture film and a failing one (non-zero exit, one line per problem
       with film, scene, orientation, ids and numbers)
-- [ ] 6.2 `emaki validate --render`: for each scene at its settled end, wait for the film's font faces, compare every
+- [x] 6.2 `emaki validate --render`: for each scene at its settled end, wait for the film's font faces, compare every
       declared id's rendered box with its declaration (1 px); verify with a fixture whose look.css pads a declared box
       (reported) and a clean one (passes)
 - [ ] 6.3 Document `validate` geometry output and `--render` in `docs/llms/packages/emaki-cli.txt`; verify the docs
